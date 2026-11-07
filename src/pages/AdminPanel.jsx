@@ -13,7 +13,6 @@ import * as XLSX from 'xlsx';
 const AdminPanel = () => {
     const [bookings, setBookings] = useState([]); // This was accidentally deleted
     const [viewMode, setViewMode] = useState('day'); // 'day' or 'upcoming'
-    const [sourceFilter, setSourceFilter] = useState('all'); // 'all', 'website', 'manual'
     const { currentUser, loading } = useAuth();
     const navigate = useNavigate();
     const prevBookingsRef = useRef([]);
@@ -249,41 +248,6 @@ const AdminPanel = () => {
         });
         return () => unsubPerm();
     }, []);
-
-    // All-time statistics
-    const totalAllWeb = useMemo(() => bookings.filter(b => !isManualBooking(b)).length, [bookings]);
-    const totalAllManual = useMemo(() => bookings.filter(b => isManualBooking(b)).length + permanentBookings.length, [bookings, permanentBookings]);
-
-    // View-specific statistics
-    const currentStats = useMemo(() => {
-        if (viewMode === 'day') {
-            const selectedDateRegular = bookings.filter(b => b.date === selectedAdminDate);
-            const d = new Date(selectedAdminDate + 'T12:00:00');
-            const dayNames = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
-            const selectedDayOfWeek = dayNames[d.getDay()];
-            const selectedDatePermanent = permanentBookings.filter(b => (b.dayOfWeek || '').toLowerCase() === selectedDayOfWeek.toLowerCase());
-
-            const webCount = selectedDateRegular.filter(b => !isManualBooking(b)).length;
-            const manualCount = selectedDateRegular.filter(b => isManualBooking(b)).length + selectedDatePermanent.length;
-            return {
-                web: webCount,
-                manual: manualCount,
-                total: webCount + manualCount,
-                scope: `Selected Day (${selectedAdminDate})`
-            };
-        } else {
-            const todayStr = new Date().toISOString().split('T')[0];
-            const pendingAll = bookings.filter(b => b.status === 'pending' && b.date >= todayStr);
-            const webCount = pendingAll.filter(b => !isManualBooking(b)).length;
-            const manualCount = pendingAll.filter(b => isManualBooking(b)).length;
-            return {
-                web: webCount,
-                manual: manualCount,
-                total: pendingAll.length,
-                scope: 'Upcoming Pending Requests'
-            };
-        }
-    }, [viewMode, selectedAdminDate, bookings, permanentBookings]);
 
     // Manual Form Update
     const [bookingType, setBookingType] = useState('one-time'); // 'one-time' or 'permanent'
@@ -995,259 +959,6 @@ const AdminPanel = () => {
                     </div>
                 </div>
             </div>
-
-            {/* Source Identity & Quick Stats Cards */}
-            <div style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
-                gap: '1.2rem',
-                marginBottom: '2rem'
-            }}>
-                {/* All Bookings Card */}
-                <motion.div
-                    whileHover={{ translateY: -3, boxShadow: '0 10px 25px rgba(0,0,0,0.4)' }}
-                    whileTap={{ scale: 0.98 }}
-                    onClick={() => setSourceFilter('all')}
-                    className="glass-panel"
-                    style={{
-                        padding: '1.3rem 1.5rem',
-                        borderRadius: '16px',
-                        cursor: 'pointer',
-                        border: sourceFilter === 'all' ? '2px solid var(--brand-teal)' : '1px solid rgba(255,255,255,0.08)',
-                        background: sourceFilter === 'all'
-                            ? 'linear-gradient(135deg, rgba(37, 182, 161, 0.18) 0%, rgba(20, 20, 20, 0.9) 100%)'
-                            : 'rgba(255, 255, 255, 0.03)',
-                        boxShadow: sourceFilter === 'all' ? '0 8px 25px rgba(37, 182, 161, 0.25)' : 'none',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        position: 'relative',
-                        overflow: 'hidden',
-                        transition: 'all 0.25s ease'
-                    }}
-                >
-                    <div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.4rem' }}>
-                            <span style={{
-                                fontSize: '0.72rem',
-                                fontWeight: '800',
-                                padding: '0.2rem 0.55rem',
-                                borderRadius: '6px',
-                                background: 'rgba(255, 255, 255, 0.1)',
-                                border: '1px solid rgba(255, 255, 255, 0.2)',
-                                color: '#fff',
-                                letterSpacing: '0.5px'
-                            }}>
-                                ALL
-                            </span>
-                            <span style={{ color: '#aaa', fontSize: '0.85rem', fontWeight: '600' }}>
-                                Total Bookings
-                            </span>
-                        </div>
-                        <div style={{ fontSize: '2.1rem', fontWeight: '800', color: '#fff', lineHeight: 1.1 }}>
-                            {currentStats.total}
-                        </div>
-                        <div style={{ fontSize: '0.78rem', color: '#888', marginTop: '0.4rem' }}>
-                            {sourceFilter === 'all' ? '✓ Showing All' : 'Click to show all'} ({totalAllWeb + totalAllManual} all-time)
-                        </div>
-                    </div>
-                    <div style={{
-                        width: '48px',
-                        height: '48px',
-                        borderRadius: '12px',
-                        background: 'rgba(37, 182, 161, 0.15)',
-                        border: '1px solid rgba(37, 182, 161, 0.3)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        color: 'var(--brand-teal)'
-                    }}>
-                        <Calendar size={22} />
-                    </div>
-                </motion.div>
-
-                {/* Website Booking Card */}
-                <motion.div
-                    whileHover={{ translateY: -3, boxShadow: '0 10px 25px rgba(0, 210, 255, 0.25)' }}
-                    whileTap={{ scale: 0.98 }}
-                    onClick={() => setSourceFilter(sourceFilter === 'website' ? 'all' : 'website')}
-                    className="glass-panel"
-                    style={{
-                        padding: '1.3rem 1.5rem',
-                        borderRadius: '16px',
-                        cursor: 'pointer',
-                        border: sourceFilter === 'website' ? '2px solid #00d2ff' : '1px solid rgba(0, 210, 255, 0.28)',
-                        background: sourceFilter === 'website'
-                            ? 'linear-gradient(135deg, rgba(0, 210, 255, 0.22) 0%, rgba(15, 25, 35, 0.92) 100%)'
-                            : 'linear-gradient(135deg, rgba(0, 210, 255, 0.06) 0%, rgba(255, 255, 255, 0.02) 100%)',
-                        boxShadow: sourceFilter === 'website' ? '0 8px 30px rgba(0, 210, 255, 0.3)' : '0 4px 15px rgba(0, 210, 255, 0.04)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        position: 'relative',
-                        overflow: 'hidden',
-                        transition: 'all 0.25s ease'
-                    }}
-                >
-                    <div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.4rem' }}>
-                            <span style={{
-                                fontSize: '0.72rem',
-                                fontWeight: '800',
-                                padding: '0.2rem 0.55rem',
-                                borderRadius: '6px',
-                                background: 'rgba(0, 210, 255, 0.2)',
-                                border: '1px solid rgba(0, 210, 255, 0.5)',
-                                color: '#00e5ff',
-                                letterSpacing: '0.5px',
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '0.35rem',
-                                boxShadow: '0 0 10px rgba(0, 210, 255, 0.2)'
-                            }}>
-                                <Globe size={11} strokeWidth={2.5} /> WEB
-                            </span>
-                            <span style={{ color: '#ccc', fontSize: '0.85rem', fontWeight: '600' }}>
-                                Website Bookings
-                            </span>
-                        </div>
-                        <div style={{ fontSize: '2.1rem', fontWeight: '800', color: '#00e5ff', lineHeight: 1.1 }}>
-                            {currentStats.web}
-                        </div>
-                        <div style={{ fontSize: '0.78rem', color: sourceFilter === 'website' ? '#00e5ff' : '#888', marginTop: '0.4rem' }}>
-                            {sourceFilter === 'website' ? '✓ Showing Web only (Click to reset)' : `Online users (${totalAllWeb} total)`}
-                        </div>
-                    </div>
-                    <div style={{
-                        width: '48px',
-                        height: '48px',
-                        borderRadius: '12px',
-                        background: 'rgba(0, 210, 255, 0.15)',
-                        border: '1px solid rgba(0, 210, 255, 0.4)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        color: '#00e5ff'
-                    }}>
-                        <Globe size={24} />
-                    </div>
-                </motion.div>
-
-                {/* Manual Booking Card */}
-                <motion.div
-                    whileHover={{ translateY: -3, boxShadow: '0 10px 25px rgba(255, 159, 28, 0.25)' }}
-                    whileTap={{ scale: 0.98 }}
-                    onClick={() => setSourceFilter(sourceFilter === 'manual' ? 'all' : 'manual')}
-                    className="glass-panel"
-                    style={{
-                        padding: '1.3rem 1.5rem',
-                        borderRadius: '16px',
-                        cursor: 'pointer',
-                        border: sourceFilter === 'manual' ? '2px solid #ff9f1c' : '1px solid rgba(255, 159, 28, 0.28)',
-                        background: sourceFilter === 'manual'
-                            ? 'linear-gradient(135deg, rgba(255, 159, 28, 0.22) 0%, rgba(35, 25, 15, 0.92) 100%)'
-                            : 'linear-gradient(135deg, rgba(255, 159, 28, 0.06) 0%, rgba(255, 255, 255, 0.02) 100%)',
-                        boxShadow: sourceFilter === 'manual' ? '0 8px 30px rgba(255, 159, 28, 0.3)' : '0 4px 15px rgba(255, 159, 28, 0.04)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        position: 'relative',
-                        overflow: 'hidden',
-                        transition: 'all 0.25s ease'
-                    }}
-                >
-                    <div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.4rem' }}>
-                            <span style={{
-                                fontSize: '0.72rem',
-                                fontWeight: '800',
-                                padding: '0.2rem 0.55rem',
-                                borderRadius: '6px',
-                                background: 'rgba(255, 159, 28, 0.2)',
-                                border: '1px solid rgba(255, 159, 28, 0.5)',
-                                color: '#ff9f1c',
-                                letterSpacing: '0.5px',
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '0.35rem',
-                                boxShadow: '0 0 10px rgba(255, 159, 28, 0.2)'
-                            }}>
-                                <PenTool size={11} strokeWidth={2.5} /> MANUAL
-                            </span>
-                            <span style={{ color: '#ccc', fontSize: '0.85rem', fontWeight: '600' }}>
-                                Manual Bookings
-                            </span>
-                        </div>
-                        <div style={{ fontSize: '2.1rem', fontWeight: '800', color: '#ff9f1c', lineHeight: 1.1 }}>
-                            {currentStats.manual}
-                        </div>
-                        <div style={{ fontSize: '0.78rem', color: sourceFilter === 'manual' ? '#ff9f1c' : '#888', marginTop: '0.4rem' }}>
-                            {sourceFilter === 'manual' ? '✓ Showing Manual only (Click to reset)' : `Admin & Walk-in (${totalAllManual} total)`}
-                        </div>
-                    </div>
-                    <div style={{
-                        width: '48px',
-                        height: '48px',
-                        borderRadius: '12px',
-                        background: 'rgba(255, 159, 28, 0.15)',
-                        border: '1px solid rgba(255, 159, 28, 0.4)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        color: '#ff9f1c'
-                    }}>
-                        <PenTool size={24} />
-                    </div>
-                </motion.div>
-            </div>
-
-            {/* Active Filter Notification Bar */}
-            {sourceFilter !== 'all' && (
-                <div style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: '0.7rem 1.2rem',
-                    borderRadius: '12px',
-                    background: sourceFilter === 'website' ? 'rgba(0, 210, 255, 0.12)' : 'rgba(255, 159, 28, 0.12)',
-                    border: sourceFilter === 'website' ? '1px solid rgba(0, 210, 255, 0.35)' : '1px solid rgba(255, 159, 28, 0.35)',
-                    marginBottom: '2rem',
-                    color: '#fff',
-                    fontSize: '0.9rem'
-                }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                        <span style={{ color: '#aaa' }}>Active Filter:</span>
-                        {sourceFilter === 'website' ? (
-                            <span style={{ color: '#00e5ff', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                                <Globe size={15} /> Showing Website Bookings (WEB) Only
-                            </span>
-                        ) : (
-                            <span style={{ color: '#ff9f1c', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                                <PenTool size={15} /> Showing Manual Bookings (MANUAL) Only
-                            </span>
-                        )}
-                    </div>
-                    <button
-                        onClick={() => setSourceFilter('all')}
-                        style={{
-                            background: 'rgba(255, 255, 255, 0.1)',
-                            border: '1px solid rgba(255, 255, 255, 0.2)',
-                            color: '#fff',
-                            padding: '0.3rem 0.8rem',
-                            borderRadius: '8px',
-                            cursor: 'pointer',
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '0.4rem',
-                            fontSize: '0.85rem',
-                            fontWeight: '600'
-                        }}
-                    >
-                        <X size={14} /> Clear Filter
-                    </button>
-                </div>
-            )}
-
             {/* Content Display */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
                 {viewMode === 'day' ? (
@@ -1285,9 +996,6 @@ const AdminPanel = () => {
                                     if (courtBookings[c]) courtBookings[c].push(b);
                                 });
                             });
-
-                            const dayWebCount = mergedDayBookings.filter(b => !isManualBooking(b)).length;
-                            const dayManualCount = mergedDayBookings.filter(b => isManualBooking(b)).length;
 
                             return (
                                 <motion.div
@@ -1337,52 +1045,15 @@ const AdminPanel = () => {
                                                     }}
                                                 />
                                             </div>
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem', flexWrap: 'wrap' }}>
-                                                <div style={{ color: 'var(--text-gray)', fontSize: 'clamp(0.9rem, 2.5vw, 1.1rem)' }}>
-                                                    {mergedDayBookings.length} Slots
-                                                </div>
-                                                <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-                                                    <span style={{
-                                                        fontSize: '0.75rem',
-                                                        fontWeight: '700',
-                                                        padding: '0.2rem 0.5rem',
-                                                        borderRadius: '6px',
-                                                        background: 'rgba(0, 210, 255, 0.15)',
-                                                        color: '#00e5ff',
-                                                        border: '1px solid rgba(0, 210, 255, 0.3)',
-                                                        display: 'inline-flex',
-                                                        alignItems: 'center',
-                                                        gap: '0.3rem'
-                                                    }}>
-                                                        <Globe size={11} /> {dayWebCount} WEB
-                                                    </span>
-                                                    <span style={{
-                                                        fontSize: '0.75rem',
-                                                        fontWeight: '700',
-                                                        padding: '0.2rem 0.5rem',
-                                                        borderRadius: '6px',
-                                                        background: 'rgba(255, 159, 28, 0.15)',
-                                                        color: '#ff9f1c',
-                                                        border: '1px solid rgba(255, 159, 28, 0.3)',
-                                                        display: 'inline-flex',
-                                                        alignItems: 'center',
-                                                        gap: '0.3rem'
-                                                    }}>
-                                                        <PenTool size={11} /> {dayManualCount} MANUAL
-                                                    </span>
-                                                </div>
+                                            <div style={{ color: 'var(--text-gray)', fontSize: 'clamp(0.9rem, 2.5vw, 1.1rem)' }}>
+                                                {mergedDayBookings.length} Slots
                                             </div>
                                         </div>
                                     </div>
 
                                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '2rem' }}>
                                         {[1, 2, 3].map(courtId => {
-                                            const allCourtSlots = courtBookings[courtId] || [];
-                                            const filteredSlots = allCourtSlots.filter(b => {
-                                                if (sourceFilter === 'website') return !isManualBooking(b);
-                                                if (sourceFilter === 'manual') return isManualBooking(b);
-                                                return true;
-                                            });
+                                            const courtSlots = courtBookings[courtId] || [];
 
                                             return (
                                                 <div key={courtId} style={{
@@ -1412,12 +1083,12 @@ const AdminPanel = () => {
                                                             background: 'rgba(255,255,255,0.1)',
                                                             color: 'rgba(255,255,255,0.6)'
                                                         }}>
-                                                            {filteredSlots.length} slots {sourceFilter !== 'all' && `(${allCourtSlots.length} total)`}
+                                                            {courtSlots.length} slots
                                                         </span>
                                                     </div>
 
                                                     <div style={{ padding: '1rem', display: 'flex', flexDirection: 'column', gap: '1rem', flex: 1 }}>
-                                                        {filteredSlots.length === 0 ? (
+                                                        {courtSlots.length === 0 ? (
                                                             <div style={{
                                                                 flex: 1,
                                                                 display: 'flex',
@@ -1428,32 +1099,10 @@ const AdminPanel = () => {
                                                                 color: 'rgba(255,255,255,0.1)'
                                                             }}>
                                                                 <CalendarX size={40} style={{ marginBottom: '1rem', opacity: 0.5 }} />
-                                                                <span style={{ fontSize: '0.9rem' }}>
-                                                                    {allCourtSlots.length > 0 
-                                                                        ? `No ${sourceFilter === 'website' ? 'Website' : 'Manual'} bookings on this court`
-                                                                        : 'No bookings'
-                                                                    }
-                                                                </span>
-                                                                {allCourtSlots.length > 0 && sourceFilter !== 'all' && (
-                                                                    <button
-                                                                        onClick={() => setSourceFilter('all')}
-                                                                        style={{
-                                                                            marginTop: '0.8rem',
-                                                                            background: 'transparent',
-                                                                            border: '1px solid rgba(255,255,255,0.2)',
-                                                                            color: 'var(--brand-teal)',
-                                                                            padding: '0.4rem 0.8rem',
-                                                                            borderRadius: '6px',
-                                                                            fontSize: '0.8rem',
-                                                                            cursor: 'pointer'
-                                                                        }}
-                                                                    >
-                                                                        Show all {allCourtSlots.length} slots
-                                                                    </button>
-                                                                )}
+                                                                <span style={{ fontSize: '0.9rem' }}>No bookings</span>
                                                             </div>
                                                         ) : (
-                                                            filteredSlots
+                                                            courtSlots
                                                                 .sort((a, b) => a.startTime.localeCompare(b.startTime))
                                                                 .map(booking => {
                                                                     // Calculate End Time
@@ -1618,37 +1267,6 @@ const AdminPanel = () => {
                                                                                         <Phone size={14} style={{ opacity: 0.8 }} />
                                                                                         {booking.userPhone || 'N/A'}
                                                                                     </a>
-
-                                                                                    {/* Origin Details Label */}
-                                                                                    {isWeb ? (
-                                                                                        <span style={{
-                                                                                            fontSize: '0.72rem',
-                                                                                            color: '#00e5ff',
-                                                                                            background: 'rgba(0, 210, 255, 0.08)',
-                                                                                            padding: '0.15rem 0.45rem',
-                                                                                            borderRadius: '4px',
-                                                                                            border: '1px solid rgba(0, 210, 255, 0.2)',
-                                                                                            display: 'inline-flex',
-                                                                                            alignItems: 'center',
-                                                                                            gap: '0.25rem'
-                                                                                        }}>
-                                                                                            {booking.orderId ? `Ref: ${booking.orderId}` : 'Website Booking'}
-                                                                                        </span>
-                                                                                    ) : (
-                                                                                        <span style={{
-                                                                                            fontSize: '0.72rem',
-                                                                                            color: '#ff9f1c',
-                                                                                            background: 'rgba(255, 159, 28, 0.08)',
-                                                                                            padding: '0.15rem 0.45rem',
-                                                                                            borderRadius: '4px',
-                                                                                            border: '1px solid rgba(255, 159, 28, 0.2)',
-                                                                                            display: 'inline-flex',
-                                                                                            alignItems: 'center',
-                                                                                            gap: '0.25rem'
-                                                                                        }}>
-                                                                                            {booking.status === 'permanent' || booking.status === 'permanent-held' ? 'Recurring Template' : 'Manual Entry'}
-                                                                                        </span>
-                                                                                    )}
                                                                                 </div>
                                                                             </div>
 
@@ -1812,13 +1430,8 @@ const AdminPanel = () => {
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '3rem' }}>
                             {(() => {
                                 const today = new Date().toISOString().split('T')[0];
-                                const allPendingBookings = bookings.filter(b => b.status === 'pending' && b.date >= today);
-                                const pendingBookings = allPendingBookings
-                                    .filter(b => {
-                                        if (sourceFilter === 'website') return !isManualBooking(b);
-                                        if (sourceFilter === 'manual') return isManualBooking(b);
-                                        return true;
-                                    })
+                                const pendingBookings = bookings
+                                    .filter(b => b.status === 'pending' && b.date >= today)
                                     .sort((a, b) => {
                                         if (a.date !== b.date) return a.date.localeCompare(b.date);
                                         return a.startTime.localeCompare(b.startTime);
@@ -1828,28 +1441,7 @@ const AdminPanel = () => {
                                     return (
                                         <div style={{ textAlign: 'center', padding: '4rem', color: 'rgba(255,255,255,0.2)' }}>
                                             <Calendar size={48} style={{ marginBottom: '1rem', opacity: 0.1 }} />
-                                            <h3>
-                                                {allPendingBookings.length > 0
-                                                    ? `No ${sourceFilter === 'website' ? 'Website' : 'Manual'} pending requests`
-                                                    : 'No pending requests'}
-                                            </h3>
-                                            {allPendingBookings.length > 0 && sourceFilter !== 'all' && (
-                                                <button
-                                                    onClick={() => setSourceFilter('all')}
-                                                    style={{
-                                                        marginTop: '0.8rem',
-                                                        background: 'transparent',
-                                                        border: '1px solid rgba(255,255,255,0.2)',
-                                                        color: 'var(--brand-teal)',
-                                                        padding: '0.4rem 0.8rem',
-                                                        borderRadius: '6px',
-                                                        fontSize: '0.8rem',
-                                                        cursor: 'pointer'
-                                                    }}
-                                                >
-                                                    Show all {allPendingBookings.length} requests
-                                                </button>
-                                            )}
+                                            <h3>No pending requests</h3>
                                         </div>
                                     );
                                 }
@@ -2031,37 +1623,6 @@ const AdminPanel = () => {
                                                                     <Phone size={14} style={{ opacity: 0.8 }} />
                                                                     {booking.userPhone || 'N/A'}
                                                                 </a>
-
-                                                                {/* Origin Pill */}
-                                                                {isWeb ? (
-                                                                    <span style={{
-                                                                        fontSize: '0.72rem',
-                                                                        color: '#00e5ff',
-                                                                        background: 'rgba(0, 210, 255, 0.08)',
-                                                                        padding: '0.15rem 0.45rem',
-                                                                        borderRadius: '4px',
-                                                                        border: '1px solid rgba(0, 210, 255, 0.2)',
-                                                                        display: 'inline-flex',
-                                                                        alignItems: 'center',
-                                                                        gap: '0.25rem'
-                                                                    }}>
-                                                                        {booking.orderId ? `Ref: ${booking.orderId}` : 'Website Booking'}
-                                                                    </span>
-                                                                ) : (
-                                                                    <span style={{
-                                                                        fontSize: '0.72rem',
-                                                                        color: '#ff9f1c',
-                                                                        background: 'rgba(255, 159, 28, 0.08)',
-                                                                        padding: '0.15rem 0.45rem',
-                                                                        borderRadius: '4px',
-                                                                        border: '1px solid rgba(255, 159, 28, 0.2)',
-                                                                        display: 'inline-flex',
-                                                                        alignItems: 'center',
-                                                                        gap: '0.25rem'
-                                                                    }}>
-                                                                        Manual Entry
-                                                                    </span>
-                                                                )}
                                                             </div>
                                                             <div style={{ color: 'rgba(255,255,255,0.4)', fontSize: '0.8rem', marginTop: '0.4rem' }}>
                                                                 Courts: {booking.courts?.join(', ')}
