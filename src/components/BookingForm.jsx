@@ -68,7 +68,7 @@ const BookingForm = () => {
     };
 
     const [date, setDate] = useState(getLocalDate());
-    const [duration, setDuration] = useState(30); // Default 30 minutes
+    const [duration, setDuration] = useState(60); // Default 60 minutes (1 hour minimum)
     const [selectedTime, setSelectedTime] = useState(null);
     const [selectedCourts, setSelectedCourts] = useState([]);
     const [slots, setSlots] = useState([]);
@@ -255,6 +255,11 @@ const BookingForm = () => {
     };
 
     const handleNextStep = () => {
+        if (!duration || duration < 60) {
+            alert("Minimum booking duration is 1 hour (60 minutes). Please select 1 hour or more.");
+            setDuration(60);
+            return;
+        }
         if (selectedCourts.length === 0 || selectedCourts.some(c => !isSlotAvailable(selectedTime, c))) {
             alert("One or more selected slots are no longer available. Please refresh and try again.");
             return;
@@ -335,6 +340,14 @@ const BookingForm = () => {
                 alert("🚫 ACCOUNT RESTRICTED\n\nYour account has been flagged due to multiple no-shows. You are temporarily restricted from making new bookings.\n\nPlease contact the administration at 077 123 4567 to resolve this issue.");
                 return;
             }
+        }
+
+        // Strict Duration Validation (Minimum 1 hour / 60 minutes)
+        if (!duration || duration < 60) {
+            alert("Minimum booking duration is 1 hour (60 minutes).");
+            setStep(1);
+            setDuration(60);
+            return;
         }
 
         // 1. Strict Email Validation
@@ -533,7 +546,7 @@ const BookingForm = () => {
                                     </div>
                                 </div>
                                 <div>
-                                    <label style={{ display: 'block', marginBottom: '0.8rem', color: 'var(--text-gray)', fontWeight: '500' }}>Duration</label>
+                                    <label style={{ display: 'block', marginBottom: '0.8rem', color: 'var(--text-gray)', fontWeight: '500' }}>Duration (Min. 1 Hour)</label>
                                     <div style={{ position: 'relative' }}>
                                         <Clock size={20} style={{ position: 'absolute', left: '15px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-gray)' }} />
                                         <select
@@ -542,11 +555,13 @@ const BookingForm = () => {
                                             className="glass-input"
                                             style={{ paddingLeft: '3rem', appearance: 'none' }}
                                         >
-                                            {Array.from({ length: 18 }, (_, i) => (i + 1) * 30).map(min => (
-                                                <option key={min} value={min}>
-                                                    {min < 60 ? `${min} Minutes` : `${min / 60} ${min / 60 === 1 ? 'Hour' : 'Hours'}`}
-                                                </option>
-                                            ))}
+                                            {Array.from({ length: 18 }, (_, i) => (i + 1) * 30)
+                                                .filter(min => min >= 60)
+                                                .map(min => (
+                                                    <option key={min} value={min} style={{ color: '#000' }}>
+                                                        {min / 60} {min / 60 === 1 ? 'Hour' : 'Hours'}
+                                                    </option>
+                                                ))}
                                         </select>
                                     </div>
                                 </div>
