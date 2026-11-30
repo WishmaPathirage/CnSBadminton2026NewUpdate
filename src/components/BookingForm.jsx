@@ -12,10 +12,10 @@ import CryptoJS from 'crypto-js';
 const SHUTTLE_OPTIONS = {
     none: { name: 'No, thank you', price: 0, label: 'No, thank you' },
     yonex_mavis_600: { name: 'Yonex Mavis 600 (Nylon)', price: 900, label: 'Yonex Mavis 600 (Nylon) — Rs. 900 per shuttle' },
-    lining_future_10: { name: 'Li-ning Future 10 (Nylon)', price: 700, label: 'Li-ning Future 10 (Nylon) — Rs. 700 per shuttle' },
-    lining_champ: { name: 'Li-ning Champ (Nylon)', price: 700, label: 'Li-ning Champ (Nylon) — Rs. 700 per shuttle' },
-    lining_d8: { name: 'Li-ning Feather D8 (Feather)', price: 900, label: 'Li-ning Feather D8 (Feather) — Rs. 900 per shuttle' }
+    lining_d8: { name: 'Li-ning Feather D8 (Feather)', price: 1000, label: 'Li-ning Feather D8 (Feather) — Rs. 1000 per shuttle' }
 };
+
+const RACKET_RENTAL_ENABLED = false; // Racket rental temporarily stopped
 
 const BookingForm = () => {
     // Helper for Local Date (YYYY-MM-DD) - Forced to Sri Lanka Time (UTC+5:30)
@@ -77,7 +77,8 @@ const BookingForm = () => {
     // Add-on options
     const [needRackets, setNeedRackets] = useState(false);
     const [racketQty, setRacketQty] = useState(1);
-    const [shuttleType, setShuttleType] = useState('none'); // 'none', 'nylon', 'feather'
+    const [showRacketNotice, setShowRacketNotice] = useState(false); // Modal for paused racket rental
+    const [shuttleType, setShuttleType] = useState('none'); // 'none', 'yonex_mavis_600', 'lining_d8'
     const [shuttleQty, setShuttleQty] = useState(1);
 
     const [status, setStatus] = useState('idle'); // idle, submitting, success, error
@@ -377,7 +378,7 @@ const BookingForm = () => {
 
         // Calculate Amount: Rs. 900 per hour per court
         const courtCost = (900 * (duration / 60)) * selectedCourts.length;
-        const racketCost = needRackets ? (Math.min(10, Math.max(1, racketQty)) * 150 * (duration / 60)) : 0;
+        const racketCost = (RACKET_RENTAL_ENABLED && needRackets) ? (Math.min(10, Math.max(1, racketQty)) * 150 * (duration / 60)) : 0;
         const shuttleCost = shuttleType !== 'none' && SHUTTLE_OPTIONS[shuttleType]
             ? (Math.min(10, Math.max(1, shuttleQty)) * SHUTTLE_OPTIONS[shuttleType].price)
             : 0;
@@ -501,7 +502,7 @@ const BookingForm = () => {
 
 
     const finalTotal = ((900 * (duration / 60)) * selectedCourts.length) +
-        (needRackets ? (racketQty * 150 * (duration / 60)) : 0) +
+        ((RACKET_RENTAL_ENABLED && needRackets) ? (racketQty * 150 * (duration / 60)) : 0) +
         (shuttleType !== 'none' && SHUTTLE_OPTIONS[shuttleType] ? (shuttleQty * SHUTTLE_OPTIONS[shuttleType].price) : 0);
 
     return (
@@ -971,15 +972,21 @@ const BookingForm = () => {
                                     {/* Racket Card */}
                                     <motion.div
                                         whileHover={{ scale: 1.01 }}
-                                        onClick={() => setNeedRackets(!needRackets)}
+                                        onClick={() => {
+                                            if (!RACKET_RENTAL_ENABLED) {
+                                                setShowRacketNotice(true);
+                                            } else {
+                                                setNeedRackets(!needRackets);
+                                            }
+                                        }}
                                         style={{
-                                            background: needRackets ? 'rgba(120, 220, 202, 0.04)' : 'rgba(255, 255, 255, 0.01)',
-                                            border: needRackets ? '2px solid var(--brand-teal)' : '1px solid rgba(255, 255, 255, 0.08)',
+                                            background: (RACKET_RENTAL_ENABLED && needRackets) ? 'rgba(120, 220, 202, 0.04)' : 'rgba(255, 255, 255, 0.01)',
+                                            border: (RACKET_RENTAL_ENABLED && needRackets) ? '2px solid var(--brand-teal)' : '1px solid rgba(255, 255, 255, 0.08)',
                                             borderRadius: '16px',
                                             padding: '1.5rem',
                                             cursor: 'pointer',
                                             transition: 'border-color 0.2s, background-color 0.2s, box-shadow 0.2s',
-                                            boxShadow: needRackets ? '0 0 20px rgba(120, 220, 202, 0.1)' : 'none',
+                                            boxShadow: (RACKET_RENTAL_ENABLED && needRackets) ? '0 0 20px rgba(120, 220, 202, 0.1)' : 'none',
                                             position: 'relative',
                                             display: 'flex',
                                             flexDirection: 'column',
@@ -987,21 +994,42 @@ const BookingForm = () => {
                                         }}
                                     >
                                         <div style={{
-                                            width: '24px',
-                                            height: '24px',
-                                            borderRadius: '50%',
-                                            border: '2px solid',
-                                            borderColor: needRackets ? 'var(--brand-teal)' : 'rgba(255, 255, 255, 0.2)',
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            justifyContent: 'center',
-                                            background: needRackets ? 'var(--brand-teal)' : 'transparent',
-                                            transition: 'all 0.2s',
                                             position: 'absolute',
                                             top: '1.2rem',
                                             right: '1.2rem'
                                         }}>
-                                            {needRackets && <CheckCircle size={14} color="#000" strokeWidth={3} />}
+                                            {!RACKET_RENTAL_ENABLED ? (
+                                                <span style={{
+                                                    fontSize: '0.72rem',
+                                                    padding: '4px 10px',
+                                                    borderRadius: '12px',
+                                                    background: 'rgba(251, 202, 63, 0.12)',
+                                                    color: '#FBCA3F',
+                                                    border: '1px solid rgba(251, 202, 63, 0.3)',
+                                                    fontWeight: '600',
+                                                    letterSpacing: '0.3px',
+                                                    display: 'inline-flex',
+                                                    alignItems: 'center',
+                                                    gap: '4px'
+                                                }}>
+                                                    <Info size={12} /> Paused
+                                                </span>
+                                            ) : (
+                                                <div style={{
+                                                    width: '24px',
+                                                    height: '24px',
+                                                    borderRadius: '50%',
+                                                    border: '2px solid',
+                                                    borderColor: needRackets ? 'var(--brand-teal)' : 'rgba(255, 255, 255, 0.2)',
+                                                    display: 'flex',
+                                                    alignItems: 'center',
+                                                    justifyContent: 'center',
+                                                    background: needRackets ? 'var(--brand-teal)' : 'transparent',
+                                                    transition: 'all 0.2s'
+                                                }}>
+                                                    {needRackets && <CheckCircle size={14} color="#000" strokeWidth={3} />}
+                                                </div>
+                                            )}
                                         </div>
 
                                         <div>
@@ -1015,12 +1043,16 @@ const BookingForm = () => {
                                                 <span style={{ color: 'white', fontWeight: '600', fontSize: '1.05rem' }}>Racket Rental</span>
                                             </div>
                                             <p style={{ fontSize: '0.85rem', color: 'var(--text-gray)', margin: 0, paddingRight: '24px' }}>
-                                                Rent premium rackets for your session. <br /><strong>Rs. 150 per racket per hour.</strong>
+                                                {!RACKET_RENTAL_ENABLED ? (
+                                                    <>Racket rental is temporarily stopped. <span style={{ color: '#FBCA3F', textDecoration: 'underline' }}>Click for details.</span></>
+                                                ) : (
+                                                    <>Rent premium rackets for your session. <br /><strong>Rs. 150 per racket per hour.</strong></>
+                                                )}
                                             </p>
                                         </div>
 
                                         <AnimatePresence>
-                                            {needRackets && (
+                                            {RACKET_RENTAL_ENABLED && needRackets && (
                                                 <motion.div
                                                     initial={{ opacity: 0, height: 0 }}
                                                     animate={{ opacity: 1, height: 'auto' }}
@@ -1264,7 +1296,7 @@ const BookingForm = () => {
 
                                 {/* Racket Rent Cost */}
                                 <AnimatePresence>
-                                    {needRackets && (
+                                    {RACKET_RENTAL_ENABLED && needRackets && (
                                         <motion.div
                                             initial={{ opacity: 0, height: 0 }}
                                             animate={{ opacity: 1, height: 'auto' }}
@@ -1366,6 +1398,88 @@ const BookingForm = () => {
 
                 </motion.div>
             </div>
+
+            {/* Racket Rental Temporary Pause Notice Modal */}
+            <AnimatePresence>
+                {showRacketNotice && (
+                    <motion.div
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        onClick={() => setShowRacketNotice(false)}
+                        style={{
+                            position: 'fixed',
+                            inset: 0,
+                            backgroundColor: 'rgba(0, 0, 0, 0.75)',
+                            backdropFilter: 'blur(8px)',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            zIndex: 10000,
+                            padding: '1.5rem'
+                        }}
+                    >
+                        <motion.div
+                            initial={{ scale: 0.9, opacity: 0, y: 20 }}
+                            animate={{ scale: 1, opacity: 1, y: 0 }}
+                            exit={{ scale: 0.9, opacity: 0, y: 20 }}
+                            transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+                            onClick={(e) => e.stopPropagation()}
+                            style={{
+                                background: 'linear-gradient(135deg, rgba(26, 29, 36, 0.98), rgba(15, 17, 23, 0.98))',
+                                border: '1px solid rgba(251, 202, 63, 0.35)',
+                                borderRadius: '24px',
+                                padding: '2rem',
+                                maxWidth: '440px',
+                                width: '100%',
+                                textAlign: 'center',
+                                boxShadow: '0 25px 60px rgba(0, 0, 0, 0.7), 0 0 35px rgba(251, 202, 63, 0.15)',
+                                position: 'relative'
+                            }}
+                        >
+                            <div style={{
+                                width: '64px',
+                                height: '64px',
+                                borderRadius: '50%',
+                                background: 'rgba(251, 202, 63, 0.12)',
+                                border: '1px solid rgba(251, 202, 63, 0.3)',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                margin: '0 auto 1.25rem'
+                            }}>
+                                <Info size={32} color="#FBCA3F" />
+                            </div>
+
+                            <h3 style={{ fontSize: '1.35rem', fontWeight: '700', color: '#fff', marginBottom: '0.8rem' }}>
+                                Racket Rental Notice
+                            </h3>
+
+                            <p style={{ color: 'var(--text-gray)', fontSize: '0.95rem', lineHeight: '1.6', marginBottom: '1.8rem' }}>
+                                We have temporarily stopped renting rackets. Once our rental service resumes, this feature will be reactivated automatically. Please bring your own rackets for your session.
+                            </p>
+
+                            <button
+                                type="button"
+                                onClick={() => setShowRacketNotice(false)}
+                                className="btn-gradient"
+                                style={{
+                                    width: '100%',
+                                    padding: '0.85rem',
+                                    borderRadius: '50px',
+                                    fontWeight: '600',
+                                    fontSize: '1rem',
+                                    border: 'none',
+                                    cursor: 'pointer',
+                                    boxShadow: '0 8px 25px rgba(120, 220, 202, 0.25)'
+                                }}
+                            >
+                                Understood
+                            </button>
+                        </motion.div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
         </section>
     );
 };

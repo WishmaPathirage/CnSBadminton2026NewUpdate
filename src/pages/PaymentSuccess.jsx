@@ -116,7 +116,7 @@ const PaymentSuccess = () => {
                 yonex_mavis_600: 900,
                 lining_future_10: 700,
                 lining_champ: 700,
-                lining_d8: 900,
+                lining_d8: 1000,
                 nylon: 800,
                 feather: 900
             };
@@ -244,7 +244,7 @@ const PaymentSuccess = () => {
                 yonex_mavis_600: 900,
                 lining_future_10: 700,
                 lining_champ: 700,
-                lining_d8: 900,
+                lining_d8: 1000,
                 nylon: 800,
                 feather: 900
             };
@@ -534,7 +534,7 @@ const PaymentSuccess = () => {
                                             yonex_mavis_600: 900,
                                             lining_future_10: 700,
                                             lining_champ: 700,
-                                            lining_d8: 900,
+                                            lining_d8: 1000,
                                             nylon: 800,
                                             feather: 900
                                         };
