@@ -1,6 +1,5 @@
 import React from 'react';
 import { HashRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
-import { motion } from 'framer-motion';
 import Navbar from './components/Navbar';
 import NotificationBar from './components/NotificationBar';
 import Hero from './components/Hero';
@@ -23,6 +22,7 @@ import RefundPolicy from './pages/RefundPolicy';
 import PrivacyPolicy from './pages/PrivacyPolicy';
 import TermsAndConditions from './pages/TermsAndConditions';
 import StringingBooking from './components/StringingBooking';
+import SnowEffect from './components/SnowEffect';
 
 const LandingPage = () => {
   const location = useLocation();
@@ -63,6 +63,7 @@ const LandingPage = () => {
 function App() {
   return (
     <Router>
+      <SnowEffect />
       <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
         <Navbar />
         <main style={{ flex: 1 }}>
