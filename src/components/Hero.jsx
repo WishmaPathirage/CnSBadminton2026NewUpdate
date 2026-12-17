@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import WeeklyBusyGraph from './WeeklyBusyGraph';
+import SantaCardHolder from './SantaCardHolder';
 
 const slideshowImages = [
     '/hero_slideshow/court1.jpg',
@@ -136,7 +137,9 @@ const Hero = () => {
                     transition={{ duration: 0.8, delay: 0.2 }}
                     className="hero-graph-wrapper"
                 >
-                    <WeeklyBusyGraph />
+                    <SantaCardHolder>
+                        <WeeklyBusyGraph />
+                    </SantaCardHolder>
                 </motion.div>
             </div>
 
