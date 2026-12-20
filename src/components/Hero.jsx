@@ -10,14 +10,37 @@ const slideshowImages = [
     '/hero_slideshow/court4.jpg'
 ];
 
+const isChristmasDay2026 = () => {
+    try {
+        const colomboDate = new Intl.DateTimeFormat('en-CA', {
+            timeZone: 'Asia/Colombo',
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+        }).format(new Date());
+        return colomboDate === '2026-12-25';
+    } catch {
+        const now = new Date();
+        return now.getFullYear() === 2026 && now.getMonth() === 11 && now.getDate() === 25;
+    }
+};
+
 const Hero = () => {
     const [currentImageIndex, setCurrentImageIndex] = useState(0);
+    const [showChristmasSanta, setShowChristmasSanta] = useState(isChristmasDay2026);
 
     useEffect(() => {
         const interval = setInterval(() => {
             setCurrentImageIndex((prevIndex) => (prevIndex + 1) % slideshowImages.length);
         }, 5000);
         return () => clearInterval(interval);
+    }, []);
+
+    useEffect(() => {
+        const dateTimer = setInterval(() => {
+            setShowChristmasSanta(isChristmasDay2026());
+        }, 60000);
+        return () => clearInterval(dateTimer);
     }, []);
 
     return (
@@ -71,7 +94,7 @@ const Hero = () => {
                 zIndex: 0
             }} />
 
-            <SantaSleigh />
+            {showChristmasSanta && <SantaSleigh />}
 
             <div className="container hero-grid" style={{ position: 'relative', zIndex: 1, width: '100%' }}>
                 <motion.div
