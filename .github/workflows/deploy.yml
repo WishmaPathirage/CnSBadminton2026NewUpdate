@@ -5,10 +5,8 @@ on:
     branches:
       - main
   schedule:
-    # Auto-deploy at 00:00 on 12/25 Asia/Colombo (18:30 UTC on 12/24)
-    - cron: '30 18 24 12 *'
-    # Auto-deploy at 00:00 on 12/26 Asia/Colombo (18:30 UTC on 12/25)
-    - cron: '30 18 25 12 *'
+    # Auto-deploy at 00:00 on 01/01 Asia/Colombo (18:30 UTC on 12/31)
+    - cron: '30 18 31 12 *'
 
 permissions:
   contents: write
@@ -20,6 +18,20 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Promote 2027 release on Jan 1 schedule
+        if: github.event_name == 'schedule'
+        run: |
+          COLOMBO_DATE=$(TZ=Asia/Colombo date +%Y-%m-%d)
+          if [ "$COLOMBO_DATE" = "2027-01-01" ] && git ls-remote --exit-code --heads origin release/2027-jan-1 >/dev/null 2>&1; then
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git fetch origin release/2027-jan-1
+            git merge --ff-only origin/release/2027-jan-1 || git reset --hard origin/release/2027-jan-1
+            git push origin HEAD:main
+          fi
 
       - name: Setup Node
         uses: actions/setup-node@v4
