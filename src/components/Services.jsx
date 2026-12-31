@@ -1,5 +1,8 @@
 import { motion } from 'framer-motion';
 import { ShoppingBag, Zap, Coffee, Layers, CreditCard, Smartphone, Utensils, Store } from 'lucide-react';
+import TiltCard from './TiltCard';
+
+const MotionDiv = motion.div;
 
 const Services = () => {
     const services = [
@@ -48,61 +51,91 @@ const Services = () => {
     return (
         <section id="services" className="section-padding" style={{ position: 'relative' }}>
             <div className="container">
-                <motion.div
-                    initial={{ opacity: 0, y: 20 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.6 }}
-                    viewport={{ once: true }}
-                    style={{ textAlign: 'center', marginBottom: '3rem' }}
+                <MotionDiv
+                    initial={{ opacity: 0, scale: 0.92, y: 20 }}
+                    whileInView={{ opacity: 1, scale: 1, y: 0 }}
+                    transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+                    viewport={{ once: true, amount: 0.3 }}
+                    style={{ textAlign: 'center', marginBottom: '3.25rem' }}
                 >
-                    <h2 style={{ fontSize: '2.5rem' }}>
+                    <div className="section-eyebrow">Facilities &amp; Amenities</div>
+                    <h2 style={{ fontSize: 'clamp(1.9rem, 4.5vw, 2.6rem)' }}>
                         <span className="text-gradient">Our Premium Services</span>
                     </h2>
-                </motion.div>
+                </MotionDiv>
 
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '2rem' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '1.75rem' }}>
                     {services.map((service, index) => (
-                        <motion.div
+                        <MotionDiv
                             key={service.title}
-                            initial={{ opacity: 0, y: 20 }}
-                            whileInView={{ opacity: 1, y: 0 }}
-                            transition={{ duration: 0.5, delay: index * 0.1 }}
-                            viewport={{ once: true }}
-                            whileHover={{ scale: 1.03 }}
-                            className="card-glass"
-                            onClick={() => {
-                                if (service.title === 'Racket Gutting') {
-                                    const element = document.getElementById('stringing');
-                                    if (element) {
-                                        element.scrollIntoView({ behavior: 'smooth' });
-                                    }
-                                }
-                            }}
-                            style={{
-                                padding: '2.5rem',
-                                borderRadius: '24px',
-                                textAlign: 'center',
-                                cursor: service.title === 'Racket Gutting' ? 'pointer' : 'default',
-                                position: 'relative',
-                                overflow: 'hidden'
-                            }}
+                            initial={{ opacity: 0, scale: 0.88, y: 24 }}
+                            whileInView={{ opacity: 1, scale: 1, y: 0 }}
+                            transition={{ duration: 0.5, delay: index * 0.06, ease: [0.22, 1, 0.36, 1] }}
+                            viewport={{ once: true, amount: 0.2 }}
                         >
-                            <div style={{
-                                width: '80px',
-                                height: '80px',
-                                borderRadius: '50%',
-                                background: 'linear-gradient(135deg, rgba(120, 220, 202, 0.2), rgba(251, 202, 63, 0.2))',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                margin: '0 auto 1.5rem auto',
-                                color: 'var(--brand-teal)'
-                            }}>
-                                {service.icon}
-                            </div>
-                            <h3 style={{ marginBottom: '1rem', color: 'var(--text-light)' }}>{service.title}</h3>
-                            <p style={{ color: 'var(--text-gray)', lineHeight: '1.6' }}>{service.desc}</p>
-                        </motion.div>
+                            <TiltCard
+                                className="card-glass"
+                                onClick={() => {
+                                    if (service.title === 'Racket Gutting') {
+                                        const element = document.getElementById('stringing');
+                                        if (element) {
+                                            element.scrollIntoView({ behavior: 'smooth' });
+                                        }
+                                    }
+                                }}
+                                style={{
+                                    padding: '2.25rem 1.75rem',
+                                    borderRadius: '24px',
+                                    textAlign: 'center',
+                                    cursor: service.title === 'Racket Gutting' ? 'pointer' : 'default',
+                                    overflow: 'hidden',
+                                    height: '100%'
+                                }}
+                            >
+                                <div style={{
+                                    position: 'absolute',
+                                    top: 0,
+                                    left: '20%',
+                                    right: '20%',
+                                    height: '2px',
+                                    background: 'linear-gradient(90deg, transparent, rgba(120, 220, 202, 0.5), transparent)'
+                                }} />
+                                <MotionDiv
+                                    whileHover={{ scale: 1.12, rotate: 4 }}
+                                    transition={{ type: 'spring', stiffness: 300, damping: 18 }}
+                                    style={{
+                                        width: '78px',
+                                        height: '78px',
+                                        borderRadius: '22px',
+                                        background: 'linear-gradient(135deg, rgba(120, 220, 202, 0.18), rgba(251, 202, 63, 0.16))',
+                                        border: '1px solid rgba(120, 220, 202, 0.25)',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        margin: '0 auto 1.4rem auto',
+                                        color: 'var(--brand-teal)',
+                                        boxShadow: '0 8px 24px rgba(120, 220, 202, 0.12)',
+                                        transform: 'translateZ(24px)'
+                                    }}
+                                >
+                                    {service.icon}
+                                </MotionDiv>
+                                <h3 style={{ marginBottom: '0.75rem', color: 'var(--text-light)', fontSize: '1.15rem' }}>{service.title}</h3>
+                                <p style={{ color: 'var(--text-gray)', lineHeight: '1.6', fontSize: '0.93rem' }}>{service.desc}</p>
+                                {service.title === 'Racket Gutting' && (
+                                    <span style={{
+                                        display: 'inline-block',
+                                        marginTop: '0.9rem',
+                                        fontSize: '0.78rem',
+                                        fontWeight: '700',
+                                        color: 'var(--brand-teal)',
+                                        letterSpacing: '0.04em'
+                                    }}>
+                                        Explore Stringing →
+                                    </span>
+                                )}
+                            </TiltCard>
+                        </MotionDiv>
                     ))}
                 </div>
             </div>

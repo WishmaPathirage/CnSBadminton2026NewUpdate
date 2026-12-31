@@ -1,7 +1,9 @@
 import { useEffect, useState, useRef } from 'react';
 import { Link, useSearchParams, useNavigate } from 'react-router-dom';
-import { Check, Star, ShieldCheck, AlertCircle, Loader2 } from 'lucide-react';
+import { Check, Star, ShieldCheck, AlertCircle, Loader2, Phone } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { collection, query, where, getDocs, updateDoc, doc } from 'firebase/firestore';
+import { db } from '../firebaseConfig';
 import { subscribeToBookingByOrderId, updateBookingStatus } from '../services/bookingService';
 import { jsPDF } from 'jspdf';
 import emailjs from '@emailjs/browser';
@@ -20,6 +22,8 @@ const getEndTime = (startTime, duration) => {
 const PaymentSuccess = () => {
     const [searchParams] = useSearchParams();
     const orderId = searchParams.get('order_id');
+    const paymentType = searchParams.get('type');
+    const isMembershipPayment = paymentType === 'membership';
     const [booking, setBooking] = useState(null);
     const [status, setStatus] = useState('verifying'); // 'verifying', 'confirmed', 'failed'
     const emailSentRef = useRef(false);
@@ -125,30 +129,36 @@ const PaymentSuccess = () => {
 
         // Name
         drawDetailRow('Customer Name:', booking.userName || 'Valued Customer');
-        
-        // No of Courts
-        drawDetailRow('No of Courts:', booking.courts ? booking.courts.length : 1);
-        
-        // Court No
-        drawDetailRow('Court No:', booking.courts ? booking.courts.map(c => `Court ${c}`).join(', ') : 'N/A');
-        
-        // Date
-        drawDetailRow('Booking Date:', booking.date || 'N/A');
-        
-        // Time
-        const timeVal = booking.startTime ? `${booking.startTime} - ${getEndTime(booking.startTime, booking.duration)}` : 'N/A';
-        drawDetailRow('Booking Time:', timeVal);
 
-        // Additional Requirements
-        let additionalReqs = [];
-        if (booking.needRackets) {
-            additionalReqs.push(`${booking.racketQty} x Rackets Rent`);
+        if (booking.isMembership) {
+            drawDetailRow('Package Tier:', `${booking.plan} Monthly Membership`);
+            drawDetailRow('Monthly Hours:', booking.hoursPerMonth || 'N/A');
+            drawDetailRow('Next Step:', 'Call +94 77 798 3264 to schedule dates');
+        } else {
+            // No of Courts
+            drawDetailRow('No of Courts:', booking.courts ? booking.courts.length : 1);
+            
+            // Court No
+            drawDetailRow('Court No:', booking.courts ? booking.courts.map(c => `Court ${c}`).join(', ') : 'N/A');
+            
+            // Date
+            drawDetailRow('Booking Date:', booking.date || 'N/A');
+            
+            // Time
+            const timeVal = booking.startTime ? `${booking.startTime} - ${getEndTime(booking.startTime, booking.duration)}` : 'N/A';
+            drawDetailRow('Booking Time:', timeVal);
+
+            // Additional Requirements
+            let additionalReqs = [];
+            if (booking.needRackets) {
+                additionalReqs.push(`${booking.racketQty} x Rackets Rent`);
+            }
+            if (booking.shuttleType && booking.shuttleType !== 'none') {
+                additionalReqs.push(`${booking.shuttleQty} x ${getShuttleDisplayName(booking.shuttleType)} Purchase`);
+            }
+            
+            drawDetailRow('Additional Reqs:', additionalReqs.length > 0 ? additionalReqs.join(', ') : 'None');
         }
-        if (booking.shuttleType && booking.shuttleType !== 'none') {
-            additionalReqs.push(`${booking.shuttleQty} x ${getShuttleDisplayName(booking.shuttleType)} Purchase`);
-        }
-        
-        drawDetailRow('Additional Reqs:', additionalReqs.length > 0 ? additionalReqs.join(', ') : 'None');
 
         yPos += 5;
 
@@ -171,20 +181,26 @@ const PaymentSuccess = () => {
             yPos += 7;
         };
 
-        // Court Rental Cost
-        const courtCostVal = booking.courtCost || (900 * ((booking.duration || 60) / 60)) * (booking.courts ? booking.courts.length : 1);
-        drawCostRow(`Court Rental Fee (Rs. 900/hr x ${(booking.duration || 60) / 60} hrs)`, `Rs. ${courtCostVal.toFixed(2)}`);
+        if (booking.isMembership) {
+            drawCostRow(`${booking.plan} Monthly Membership Fee`, `Rs. ${(booking.amount || 0).toFixed(2)}`);
+        } else {
+            // Court Rental Cost
+            const courtHours = ((booking.duration || 60) / 60) * (booking.courts ? booking.courts.length : 1);
+            const courtCostVal = booking.courtCost || (1000 * courtHours);
+            const effectiveRate = courtHours > 0 ? Math.round(courtCostVal / courtHours) : 1000;
+            drawCostRow(`Court Rental Fee (Rs. ${effectiveRate}/hr x ${(booking.duration || 60) / 60} hrs)`, `Rs. ${courtCostVal.toFixed(2)}`);
 
-        // Rackets
-        if (booking.needRackets) {
-            const racketCostVal = booking.racketCost || (booking.racketQty * 150 * ((booking.duration || 60) / 60));
-            drawCostRow(`Racket Rental (${booking.racketQty} rackets x Rs. 150/hr x ${(booking.duration || 60) / 60} hrs)`, `Rs. ${racketCostVal.toFixed(2)}`);
-        }
+            // Rackets
+            if (booking.needRackets) {
+                const racketCostVal = booking.racketCost || (booking.racketQty * 150 * ((booking.duration || 60) / 60));
+                drawCostRow(`Racket Rental (${booking.racketQty} rackets x Rs. 150/hr x ${(booking.duration || 60) / 60} hrs)`, `Rs. ${racketCostVal.toFixed(2)}`);
+            }
 
-        // Shuttles
-        if (booking.shuttleType && booking.shuttleType !== 'none') {
-            const shuttleCostVal = booking.shuttleCost || (booking.shuttleQty * getShuttleDefaultPrice(booking.shuttleType));
-            drawCostRow(`Shuttlecock Purchase (${booking.shuttleQty} x ${getShuttleDisplayName(booking.shuttleType)})`, `Rs. ${shuttleCostVal.toFixed(2)}`);
+            // Shuttles
+            if (booking.shuttleType && booking.shuttleType !== 'none') {
+                const shuttleCostVal = booking.shuttleCost || (booking.shuttleQty * getShuttleDefaultPrice(booking.shuttleType));
+                drawCostRow(`Shuttlecock Purchase (${booking.shuttleQty} x ${getShuttleDisplayName(booking.shuttleType)})`, `Rs. ${shuttleCostVal.toFixed(2)}`);
+            }
         }
 
         yPos += 3;
@@ -276,6 +292,48 @@ const PaymentSuccess = () => {
             return () => {};
         }
 
+        // Handle Direct Monthly Membership PayHere Return
+        if (isMembershipPayment) {
+            const plan = searchParams.get('plan') || 'Monthly';
+            const amountNum = parseFloat(searchParams.get('amount') || '0');
+            const hoursPerMonth = searchParams.get('hours') || '';
+            const userName = searchParams.get('name') || 'Valued Member';
+            const userEmail = searchParams.get('email') || '';
+            const userPhone = searchParams.get('phone') || '';
+
+            setBooking({
+                id: orderId,
+                orderId,
+                isMembership: true,
+                plan,
+                hoursPerMonth,
+                userName,
+                userEmail,
+                userPhone,
+                amount: amountNum,
+                status: 'confirmed',
+            });
+            setStatus('confirmed');
+
+            // Best-effort confirm matching membership_orders record in Firestore
+            (async () => {
+                try {
+                    const q = query(collection(db, 'membership_orders'), where('orderId', '==', orderId));
+                    const snap = await getDocs(q);
+                    for (const d of snap.docs) {
+                        await updateDoc(doc(db, 'membership_orders', d.id), {
+                            status: 'confirmed',
+                            confirmedAt: new Date().toISOString(),
+                        });
+                    }
+                } catch (err) {
+                    console.warn('Membership order status update skipped:', err);
+                }
+            })();
+
+            return () => {};
+        }
+
         // Subscribe to real-time status of the booking in Firestore
         const unsubscribe = subscribeToBookingByOrderId(orderId, (data) => {
             if (!data) {
@@ -301,7 +359,7 @@ const PaymentSuccess = () => {
                 if (!emailSentRef.current) {
                     emailSentRef.current = true;
 
-                    const courtCostVal = data.courtCost || (900 * (data.duration / 60)) * data.courts.length;
+                    const courtCostVal = data.courtCost || (1000 * (data.duration / 60)) * data.courts.length;
                     const racketCostVal = data.racketCost || (data.needRackets ? (data.racketQty * 150 * (data.duration / 60)) : 0);
                     const shuttleCostVal = data.shuttleCost || (data.shuttleType && data.shuttleType !== 'none' ? (data.shuttleQty * getShuttleDefaultPrice(data.shuttleType)) : 0);
 
@@ -478,12 +536,44 @@ const PaymentSuccess = () => {
                         </div>
 
                         <h1 style={{ fontSize: '2.5rem', marginBottom: '1rem', background: 'linear-gradient(to right, #fff, #ccc)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
-                            Booking Confirmed!
+                            {booking?.isMembership ? 'Membership Payment Confirmed!' : 'Booking Confirmed!'}
                         </h1>
 
-                        <p style={{ color: 'var(--text-gray)', marginBottom: '1.5rem', fontSize: '1.1rem', lineHeight: '1.6' }}>
-                            Your courts are reserved. Our admin will accept it, and you will receive your confirmation shortly.
-                        </p>
+                        {booking?.isMembership ? (
+                            <div style={{
+                                background: 'rgba(120, 220, 202, 0.1)',
+                                border: '1px solid rgba(120, 220, 202, 0.35)',
+                                borderRadius: '16px',
+                                padding: '1.25rem',
+                                marginBottom: '1.5rem',
+                            }}>
+                                <p style={{ color: '#ffffff', marginBottom: '0.85rem', fontSize: '1.05rem', lineHeight: '1.55', fontWeight: '600' }}>
+                                    Next Step: Call our management to discuss and finalize your preferred playing dates and time slots.
+                                </p>
+                                <a
+                                    href="tel:+94777983264"
+                                    style={{
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        gap: '8px',
+                                        padding: '0.75rem 1.5rem',
+                                        borderRadius: '999px',
+                                        background: 'var(--brand-yellow)',
+                                        color: '#05070b',
+                                        fontWeight: '800',
+                                        fontSize: '0.95rem',
+                                        textDecoration: 'none',
+                                    }}
+                                >
+                                    <Phone size={16} />
+                                    Call Management: +94 77 798 3264
+                                </a>
+                            </div>
+                        ) : (
+                            <p style={{ color: 'var(--text-gray)', marginBottom: '1.5rem', fontSize: '1.1rem', lineHeight: '1.6' }}>
+                                Your courts are reserved. Our admin will accept it, and you will receive your confirmation shortly.
+                            </p>
+                        )}
 
                         {booking && (
                             <div style={{
@@ -496,21 +586,38 @@ const PaymentSuccess = () => {
                                 width: '100%'
                             }}>
                                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
-                                    <span style={{ color: 'var(--text-gray)' }}>Booking ID:</span>
+                                    <span style={{ color: 'var(--text-gray)' }}>{booking.isMembership ? 'Membership Ref:' : 'Booking ID:'}</span>
                                     <span style={{ fontWeight: 'bold' }}>{orderId}</span>
                                 </div>
-                                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
-                                    <span style={{ color: 'var(--text-gray)' }}>Date:</span>
-                                    <span>{booking.date}</span>
-                                </div>
-                                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
-                                    <span style={{ color: 'var(--text-gray)' }}>Time:</span>
-                                    <span>{booking.startTime} - {getEndTime(booking.startTime, booking.duration)}</span>
-                                </div>
-                                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: booking.needRackets || (booking.shuttleType && booking.shuttleType !== 'none') ? '0.5rem' : '0' }}>
-                                    <span style={{ color: 'var(--text-gray)' }}>Court No:</span>
-                                    <span style={{ color: 'var(--brand-teal)' }}>{booking.courts.map(c => `Court ${c}`).join(', ')}</span>
-                                </div>
+                                {booking.isMembership ? (
+                                    <>
+                                        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
+                                            <span style={{ color: 'var(--text-gray)' }}>Package:</span>
+                                            <span style={{ color: 'var(--brand-yellow)', fontWeight: 'bold' }}>{booking.plan} Monthly Membership</span>
+                                        </div>
+                                        {booking.hoursPerMonth && (
+                                            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
+                                                <span style={{ color: 'var(--text-gray)' }}>Allocation:</span>
+                                                <span>{booking.hoursPerMonth} / Month</span>
+                                            </div>
+                                        )}
+                                    </>
+                                ) : (
+                                    <>
+                                        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
+                                            <span style={{ color: 'var(--text-gray)' }}>Date:</span>
+                                            <span>{booking.date}</span>
+                                        </div>
+                                        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
+                                            <span style={{ color: 'var(--text-gray)' }}>Time:</span>
+                                            <span>{booking.startTime} - {getEndTime(booking.startTime, booking.duration)}</span>
+                                        </div>
+                                        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: booking.needRackets || (booking.shuttleType && booking.shuttleType !== 'none') ? '0.5rem' : '0' }}>
+                                            <span style={{ color: 'var(--text-gray)' }}>Court No:</span>
+                                            <span style={{ color: 'var(--brand-teal)' }}>{booking.courts.map(c => `Court ${c}`).join(', ')}</span>
+                                        </div>
+                                    </>
+                                )}
                                 {booking.needRackets && (
                                     <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: booking.shuttleType && booking.shuttleType !== 'none' ? '0.5rem' : '0' }}>
                                         <span style={{ color: 'var(--text-gray)' }}>Racket Rental:</span>

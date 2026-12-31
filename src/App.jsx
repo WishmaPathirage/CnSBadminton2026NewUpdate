@@ -22,7 +22,10 @@ import RefundPolicy from './pages/RefundPolicy';
 import PrivacyPolicy from './pages/PrivacyPolicy';
 import TermsAndConditions from './pages/TermsAndConditions';
 import StringingBooking from './components/StringingBooking';
-import SnowEffect from './components/SnowEffect';
+import ModernUIEffects from './components/ModernUIEffects';
+import ZoomSection from './components/ZoomSection';
+import CinematicPreloader from './components/CinematicPreloader';
+import NewYear2027Celebration from './components/NewYear2027Celebration';
 
 const LandingPage = () => {
   const location = useLocation();
@@ -43,19 +46,19 @@ const LandingPage = () => {
   }, [location]);
 
   return (
-    <div className="app-container" style={{ position: 'relative', width: '100%', overflowX: 'hidden' }}>
+    <div className="app-container" style={{ position: 'relative', width: '100%', overflowX: 'clip' }}>
       <NotificationBar />
 
       <div id="home"><Hero /></div>
-      <div id="booking"><BookingForm /></div>
-      <div id="memberships"><Memberships /></div>
-      <div id="services"><Services /></div>
-      <div id="stringing"><StringingBooking /></div>
-      <div id="events"><Events /></div>
-      <Directors />
-      <DevelopmentProgress />
-      <div id="reviews"><Reviews /></div>
-      <div id="contact"><Contact /></div>
+      <div id="booking"><ZoomSection tall><BookingForm /></ZoomSection></div>
+      <div id="memberships"><ZoomSection><Memberships /></ZoomSection></div>
+      <div id="services"><ZoomSection><Services /></ZoomSection></div>
+      <div id="stringing"><ZoomSection><StringingBooking /></ZoomSection></div>
+      <div id="events"><ZoomSection><Events /></ZoomSection></div>
+      <ZoomSection><Directors /></ZoomSection>
+      <ZoomSection><DevelopmentProgress /></ZoomSection>
+      <div id="reviews"><ZoomSection><Reviews /></ZoomSection></div>
+      <div id="contact"><ZoomSection><Contact /></ZoomSection></div>
     </div>
   );
 };
@@ -63,7 +66,9 @@ const LandingPage = () => {
 function App() {
   return (
     <Router>
-      <SnowEffect />
+      <CinematicPreloader />
+      <NewYear2027Celebration />
+      <ModernUIEffects />
       <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
         <Navbar />
         <main style={{ flex: 1 }}>

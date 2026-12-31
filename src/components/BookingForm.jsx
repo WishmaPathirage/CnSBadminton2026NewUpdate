@@ -8,6 +8,7 @@ import { Calendar, Clock, CheckCircle, AlertCircle, Info, Trophy } from 'lucide-
 import { Link, useNavigate } from 'react-router-dom';
 import emailjs from '@emailjs/browser';
 import CryptoJS from 'crypto-js';
+import CourtLivePreview from './CourtLivePreview';
 
 const SHUTTLE_OPTIONS = {
     none: { name: 'No, thank you', price: 0, label: 'No, thank you' },
@@ -15,6 +16,7 @@ const SHUTTLE_OPTIONS = {
     lining_d8: { name: 'Li-ning Feather D8 (Feather)', price: 1000, label: 'Li-ning Feather D8 (Feather) — Rs. 1000 per shuttle' }
 };
 
+const HOURLY_COURT_FEE = 1000;
 const RACKET_RENTAL_ENABLED = false; // Racket rental temporarily stopped
 
 const BookingForm = () => {
@@ -216,7 +218,7 @@ const BookingForm = () => {
 
     // Auto-deselect removed to show visual conflict instead.
 
-    const isSlotAvailable = (time, courtId) => {
+    const isSlotAvailable = (time, courtId, checkDuration = duration) => {
         const timeToMinutes = (t) => {
             if (!t) return 0;
             const str = String(t).toUpperCase().trim();
@@ -231,7 +233,7 @@ const BookingForm = () => {
         };
 
         const proposedStart = timeToMinutes(time);
-        const proposedEnd = proposedStart + duration;
+        const proposedEnd = proposedStart + checkDuration;
 
         // Tournament Restriction Logic
         if (tournamentSettings[date]) {
@@ -249,7 +251,11 @@ const BookingForm = () => {
 
     const handleCourtToggle = (courtId) => {
         if (selectedCourts.includes(courtId)) {
-            setSelectedCourts(selectedCourts.filter(c => c !== courtId));
+            const remaining = selectedCourts.filter(c => c !== courtId);
+            setSelectedCourts(remaining);
+            if (remaining.length === 0) {
+                setSelectedTime('');
+            }
         } else {
             setSelectedCourts([...selectedCourts, courtId]);
         }
@@ -376,8 +382,8 @@ const BookingForm = () => {
 
         setStatus('submitting');
 
-        // Calculate Amount: Rs. 900 per hour per court
-        const courtCost = (900 * (duration / 60)) * selectedCourts.length;
+        // Calculate Amount: Rs. 1000 per hour per court
+        const courtCost = (HOURLY_COURT_FEE * (duration / 60)) * selectedCourts.length;
         const racketCost = (RACKET_RENTAL_ENABLED && needRackets) ? (Math.min(10, Math.max(1, racketQty)) * 150 * (duration / 60)) : 0;
         const shuttleCost = shuttleType !== 'none' && SHUTTLE_OPTIONS[shuttleType]
             ? (Math.min(10, Math.max(1, shuttleQty)) * SHUTTLE_OPTIONS[shuttleType].price)
@@ -501,7 +507,7 @@ const BookingForm = () => {
 
 
 
-    const finalTotal = ((900 * (duration / 60)) * selectedCourts.length) +
+    const finalTotal = ((HOURLY_COURT_FEE * (duration / 60)) * selectedCourts.length) +
         ((RACKET_RENTAL_ENABLED && needRackets) ? (racketQty * 150 * (duration / 60)) : 0) +
         (shuttleType !== 'none' && SHUTTLE_OPTIONS[shuttleType] ? (shuttleQty * SHUTTLE_OPTIONS[shuttleType].price) : 0);
 
@@ -568,6 +574,26 @@ const BookingForm = () => {
                                 </div>
                             </div>
 
+                            {/* Live Interactive Arena Preview for Courts 1, 2, 3 */}
+                            <CourtLivePreview
+                                selectedTime={selectedTime}
+                                duration={duration}
+                                selectedCourts={selectedCourts}
+                                isSlotAvailable={isSlotAvailable}
+                                hourlyRate={HOURLY_COURT_FEE}
+                                onCourtClick={(courtId) => {
+                                    if (selectedTime) {
+                                        handleCourtToggle(courtId);
+                                    } else {
+                                        const firstOpen = allTimes.find((t) => isSlotAvailable(t, courtId));
+                                        if (firstOpen) {
+                                            setSelectedTime(firstOpen);
+                                            setSelectedCourts([courtId]);
+                                        }
+                                    }
+                                }}
+                            />
+
                             {/* Scrollable Container for Mobile */}
                             <div style={{ overflowX: 'auto', paddingBottom: '1rem', margin: '0 -1rem' }}>
                                 <div style={{ minWidth: '600px', padding: '0 1rem' }}>
@@ -617,6 +643,10 @@ const BookingForm = () => {
                                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                                             <div style={{ width: '12px', height: '12px', borderRadius: '50%', background: 'rgba(255, 105, 180, 0.2)', border: '1px solid #ff69b4' }}></div>
                                             <span style={{ color: '#aaa' }}>Permanent</span>
+                                        </div>
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                                            <div style={{ width: '12px', height: '12px', borderRadius: '50%', background: 'rgba(148, 163, 184, 0.14)', border: '1px solid rgba(148, 163, 184, 0.35)' }}></div>
+                                            <span style={{ color: '#aaa' }}>Disabled (&lt;1 Hr Free)</span>
                                         </div>
                                         {isTournamentDate(date) && (
                                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
@@ -687,9 +717,12 @@ const BookingForm = () => {
                                                         }
                                                     }
 
-                                                    // 2. Fits Duration Check
-                                                    const fitsDuration = isSlotAvailable(time, courtId);
+                                                    // 2. Fits Minimum 1-Hour & Selected Duration Check
+                                                    const fitsMinHour = isSlotAvailable(time, courtId, 60);
+                                                    const fitsDuration = isSlotAvailable(time, courtId, duration);
                                                     const isSelected = selectedTime === time && selectedCourts.includes(courtId);
+                                                    const isInsufficientTime = !isOccupied && !fitsDuration;
+                                                    const isDisabled = (isOccupied || isInsufficientTime) && !isSelected;
 
                                                     // Visual State Logic
                                                     let label = 'Available';
@@ -697,6 +730,7 @@ const BookingForm = () => {
                                                     let borderColor = 'rgba(46, 204, 113, 0.3)';
                                                     let textColor = '#2ecc71';
                                                     let cursor = 'pointer';
+                                                    let titleText = '';
 
                                                     if (isOccupied) {
                                                         label = 'Booked';
@@ -728,6 +762,15 @@ const BookingForm = () => {
                                                             borderColor = 'rgba(255, 165, 0, 0.4)';
                                                             textColor = '#ffa500';
                                                         }
+                                                    } else if (isInsufficientTime) {
+                                                        label = !fitsMinHour ? 'Min 1 Hr' : `Need ${duration / 60} Hrs`;
+                                                        bgColor = 'rgba(148, 163, 184, 0.07)';
+                                                        borderColor = 'rgba(148, 163, 184, 0.22)';
+                                                        textColor = '#64748b';
+                                                        cursor = 'not-allowed';
+                                                        titleText = !fitsMinHour
+                                                            ? 'Only 30 minutes available here — minimum booking is 1 hour'
+                                                            : `Less than ${duration / 60} hours available before the next booking`;
                                                     }
 
                                                     // Select Override (manual selection in Step 1)
@@ -749,12 +792,13 @@ const BookingForm = () => {
                                                     return (
                                                         <motion.button
                                                             key={courtId}
-                                                            disabled={isOccupied && !isSelected}
-                                                            whileHover={!isOccupied ? { scale: 1.02 } : {}}
-                                                            whileTap={!isOccupied ? { scale: 0.95 } : {}}
+                                                            disabled={isDisabled}
+                                                            title={titleText}
+                                                            whileHover={!isDisabled ? { scale: 1.02 } : {}}
+                                                            whileTap={!isDisabled ? { scale: 0.95 } : {}}
                                                             onClick={async () => {
                                                                 if (selectedTime !== time) {
-                                                                    if (!isOccupied) {
+                                                                    if (!isOccupied && fitsDuration) {
                                                                         setSelectedTime(time);
                                                                         setSelectedCourts([courtId]);
                                                                     }
@@ -774,7 +818,7 @@ const BookingForm = () => {
                                                                 fontWeight: isSelected ? '600' : 'normal',
                                                                 transition: 'all 0.2s ease',
                                                                 boxShadow: isSelected ? `0 0 15px ${borderColor}` : 'none',
-                                                                opacity: isOccupied && !isSelected ? 0.8 : 1,
+                                                                opacity: isDisabled ? (isInsufficientTime ? 0.55 : 0.8) : 1,
                                                                 height: '100%',
                                                                 display: 'flex', alignItems: 'center', justifyContent: 'center'
                                                             }}
@@ -838,6 +882,15 @@ const BookingForm = () => {
                             onSubmit={handleSubmit}
                         >
                             <h3 style={{ marginBottom: '2rem', fontSize: '1.5rem', textAlign: 'center' }}>Confirm Details</h3>
+
+                            <CourtLivePreview
+                                compact
+                                selectedTime={selectedTime}
+                                duration={duration}
+                                selectedCourts={selectedCourts}
+                                isSlotAvailable={isSlotAvailable}
+                                hourlyRate={HOURLY_COURT_FEE}
+                            />
 
                             <div style={{
                                 background: 'rgba(255, 255, 255, 0.03)',
@@ -1287,10 +1340,10 @@ const BookingForm = () => {
                                 {/* Court Cost */}
                                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.6rem', fontSize: '0.92rem' }}>
                                     <span style={{ color: 'var(--text-gray)' }}>
-                                        Court Rental (Rs. 900/hr × {duration / 60} hrs × {selectedCourts.length} {selectedCourts.length === 1 ? 'court' : 'courts'})
+                                        Court Rental (Rs. {HOURLY_COURT_FEE.toLocaleString()}/hr × {duration / 60} hrs × {selectedCourts.length} {selectedCourts.length === 1 ? 'court' : 'courts'})
                                     </span>
                                     <span style={{ color: 'white', fontWeight: '500' }}>
-                                        Rs. {((900 * (duration / 60)) * selectedCourts.length).toFixed(2)}
+                                        Rs. {((HOURLY_COURT_FEE * (duration / 60)) * selectedCourts.length).toFixed(2)}
                                     </span>
                                 </div>
 

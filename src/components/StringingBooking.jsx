@@ -50,17 +50,18 @@ const StringingBooking = () => {
             <div className="container" style={{ position: 'relative', zIndex: 1 }}>
                 {/* Heading */}
                 <motion.div
-                    initial={{ opacity: 0, y: 20 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.6 }}
-                    viewport={{ once: true }}
+                    initial={{ opacity: 0, scale: 0.92, y: 20 }}
+                    whileInView={{ opacity: 1, scale: 1, y: 0 }}
+                    transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+                    viewport={{ once: true, amount: 0.3 }}
                     style={{ textAlign: 'center', marginBottom: '4rem' }}
                 >
+                    <div className="section-eyebrow">Precision Pro Lab</div>
                     <h2 className="stringing-section-title" style={{ marginBottom: '1rem' }}>
-                        <span className="text-gradient">Racket Stringing & Customization</span>
+                        <span className="text-gradient">Racket Stringing &amp; Customization</span>
                     </h2>
                     <p style={{ color: 'var(--text-gray)', maxWidth: '600px', margin: '0 auto', fontSize: '1.05rem' }}>
-                        Get pro-level stringing services at C&S. Maximize your performance on court with perfect string tension and premium alignment.
+                        Get pro-level stringing services at C&amp;S. Maximize your performance on court with perfect string tension and premium alignment.
                     </p>
                 </motion.div>
 

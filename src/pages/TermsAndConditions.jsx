@@ -63,6 +63,18 @@ const TermsAndConditions = () => {
             <li>b. We make no warranties or representations, express or implied, regarding the quality, accuracy, or suitability of the products offered on our website.</li>
           </ul>
 
+          <h3 style={{ color: 'white', marginTop: '2rem', marginBottom: '1rem' }}>Membership Terms and Conditions</h3>
+          <ul style={{ paddingLeft: '20px', marginBottom: '1rem' }}>
+            <li>Membership fees must be paid in full at the beginning of each membership month.</li>
+            <li>Each membership is valid for one calendar month.</li>
+            <li>Playing days and time slots must be mutually agreed upon with management.</li>
+            <li>Members are entitled to the playing hours allocated under their selected package.</li>
+            <li>Unused membership hours will not be carried forward to the following month.</li>
+            <li>Cancellation requests or schedule changes must be communicated to management at least 24 hours in advance.</li>
+            <li>Additional playing hours are subject to court availability, management approval and applicable charges.</li>
+            <li>Memberships are issued to registered players and are non-transferable without prior management approval.</li>
+          </ul>
+
           <h3 style={{ color: 'white', marginTop: '2rem', marginBottom: '1rem' }}>Amendments and Termination</h3>
           <p>We reserve the right to modify, update, or terminate these Terms and Conditions at any time without prior notice. It is your responsibility to review these terms periodically for any changes.</p>
         </div>

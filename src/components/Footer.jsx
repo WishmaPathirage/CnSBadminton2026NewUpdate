@@ -241,8 +241,8 @@ const Footer = () => {
                 background: 'rgba(0,0,0,0.3)' 
             }}>
                 <div className="container" style={{ textAlign: 'center' }}>
-                    <p style={{ color: 'rgba(255,255,255,0.4)', fontSize: '0.85rem', margin: 0 }}>
-                        &copy; C & S Badminton Complex (PVT) Ltd - 2026
+                    <p style={{ color: 'rgba(255,255,255,0.45)', fontSize: '0.85rem', margin: 0 }}>
+                        &copy; C &amp; S Badminton Complex (PVT) Ltd - 2027
                     </p>
                 </div>
             </div>
