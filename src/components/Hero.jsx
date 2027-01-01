@@ -301,7 +301,7 @@ const Hero = () => {
                                     textShadow: '0 4px 18px rgba(0,0,0,0.55)',
                                 }}
                             >
-                                Largest Badminton Complex in Galle
+                                Largest Badminton Complex in Galle, Sri Lanka
                             </p>
 
                             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', justifyContent: 'center' }}>
