@@ -297,22 +297,11 @@ const Hero = () => {
                                     letterSpacing: '0.06em',
                                     textTransform: 'uppercase',
                                     color: 'var(--brand-teal)',
-                                    marginBottom: '0.65rem',
+                                    marginBottom: '1.55rem',
                                     textShadow: '0 4px 18px rgba(0,0,0,0.55)',
                                 }}
                             >
                                 Largest Badminton Complex in Galle
-                            </p>
-
-                            <p
-                                style={{
-                                    maxWidth: '580px',
-                                    margin: '0 auto 1.65rem',
-                                    color: 'rgba(255,255,255,0.78)',
-                                    fontSize: 'clamp(0.9rem, 1.8vw, 1.05rem)',
-                                }}
-                            >
-                                3 BWF-Standard Indoor Courts • Open 24/7 • Pro Stringing &amp; Cafe
                             </p>
 
                             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', justifyContent: 'center' }}>
