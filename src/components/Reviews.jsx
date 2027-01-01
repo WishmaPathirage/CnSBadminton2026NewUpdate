@@ -123,13 +123,14 @@ const Reviews = () => {
 
             <div className="container">
                 <motion.div
-                    initial={{ opacity: 0, y: 20 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.6 }}
-                    viewport={{ once: true }}
+                    initial={{ opacity: 0, scale: 0.92, y: 20 }}
+                    whileInView={{ opacity: 1, scale: 1, y: 0 }}
+                    transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+                    viewport={{ once: true, amount: 0.3 }}
                     style={{ textAlign: 'center', marginBottom: '60px' }}
                 >
-                    <h2 style={{ fontSize: '2.5rem', marginBottom: '1rem' }}>
+                    <div className="section-eyebrow">Community Trust</div>
+                    <h2 style={{ fontSize: 'clamp(1.9rem, 4.5vw, 2.5rem)', marginBottom: '1rem' }}>
                         <span className="text-gradient">What Our Players Say</span>
                     </h2>
                     <p style={{ color: 'var(--text-gray)', fontSize: '1.1rem' }}>

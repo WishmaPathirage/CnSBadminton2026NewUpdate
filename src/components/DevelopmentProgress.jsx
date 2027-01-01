@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ZoomIn, X } from 'lucide-react';
 
 const images = [
     '/progress/progress_1.jpg',
@@ -18,6 +18,7 @@ const images = [
 const DevelopmentProgress = () => {
     const [currentIndex, setCurrentIndex] = useState(0);
     const [isMobile, setIsMobile] = useState(false);
+    const [zoomedIndex, setZoomedIndex] = useState(null);
 
     // Responsive check
     useEffect(() => {
@@ -30,14 +31,6 @@ const DevelopmentProgress = () => {
         return () => window.removeEventListener('resize', checkMobile);
     }, []);
 
-    // Auto-play
-    useEffect(() => {
-        const timer = setInterval(() => {
-            prevSlide(); // Move Left-to-Right
-        }, 4000);
-        return () => clearInterval(timer);
-    }, [currentIndex]);
-
     const nextSlide = () => {
         setCurrentIndex((prev) => (prev + 1) % images.length);
     };
@@ -45,6 +38,26 @@ const DevelopmentProgress = () => {
     const prevSlide = () => {
         setCurrentIndex((prev) => (prev - 1 + images.length) % images.length);
     };
+
+    // Auto-play (paused while zoomed lightbox is open)
+    useEffect(() => {
+        if (zoomedIndex !== null) return undefined;
+        const timer = setInterval(() => {
+            setCurrentIndex((prev) => (prev - 1 + images.length) % images.length); // Move Left-to-Right
+        }, 4000);
+        return () => clearInterval(timer);
+    }, [zoomedIndex]);
+
+    useEffect(() => {
+        if (zoomedIndex === null) return undefined;
+        const handleKeyDown = (e) => {
+            if (e.key === 'Escape') setZoomedIndex(null);
+            if (e.key === 'ArrowRight') setZoomedIndex((prev) => (prev + 1) % images.length);
+            if (e.key === 'ArrowLeft') setZoomedIndex((prev) => (prev - 1 + images.length) % images.length);
+        };
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [zoomedIndex]);
 
     const getImageIndex = (offset) => {
         return (currentIndex + offset + images.length) % images.length;
@@ -120,8 +133,13 @@ const DevelopmentProgress = () => {
         <section className="section-padding" style={{ position: 'relative', overflow: 'hidden', background: '#000', minHeight: '80vh', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
             <div className="container">
                 <div style={{ textAlign: 'center', marginBottom: '4rem' }}>
-                    <h2 style={{ fontSize: '2.5rem', marginBottom: '1rem', color: '#fff' }}>Building the Dream</h2>
-                    <p style={{ color: 'var(--brand-teal)', fontSize: '1.1rem' }}>See how C & S Badminton Complex came to life</p>
+                    <div className="section-eyebrow">Interactive Zoom Gallery</div>
+                    <h2 style={{ fontSize: 'clamp(1.9rem, 4.5vw, 2.5rem)', marginBottom: '1rem', color: '#fff' }}>
+                        <span className="text-gradient">Building the Dream</span>
+                    </h2>
+                    <p style={{ color: 'var(--brand-teal)', fontSize: '1.05rem' }}>
+                        See how C &amp; S Badminton Complex came to life — click center photo to zoom
+                    </p>
                 </div>
 
                 <div style={{
@@ -135,37 +153,68 @@ const DevelopmentProgress = () => {
                     justifyContent: 'center',
                     perspective: '1000px'
                 }}>
-                    {visibleImages.map((item) => (
-                        <motion.div
-                            key={item.index}
-                            initial={item.position}
-                            animate={item.position}
-                            variants={variants}
-                            style={{
-                                position: 'absolute',
-                                width: cardWidth,
-                                height: cardHeight,
-                                borderRadius: '24px',
-                                overflow: 'hidden',
-                                cursor: 'pointer',
-                                background: '#111'
-                            }}
-                            onClick={() => {
-                                if (item.position.includes('left')) prevSlide();
-                                if (item.position.includes('right')) nextSlide();
-                            }}
-                        >
-                            <img
-                                src={images[item.index]}
-                                alt={`Progress ${item.index + 1}`}
+                    {visibleImages.map((item) => {
+                        const isCenter = item.position === 'center';
+                        return (
+                            <motion.div
+                                key={item.index}
+                                initial={item.position}
+                                animate={item.position}
+                                variants={variants}
+                                whileHover={isCenter ? { scale: 1.03 } : undefined}
                                 style={{
-                                    width: '100%',
-                                    height: '100%',
-                                    objectFit: 'cover',
+                                    position: 'absolute',
+                                    width: cardWidth,
+                                    height: cardHeight,
+                                    borderRadius: '24px',
+                                    overflow: 'hidden',
+                                    cursor: 'pointer',
+                                    background: '#111',
+                                    border: isCenter ? '1px solid rgba(120, 220, 202, 0.35)' : '1px solid rgba(255,255,255,0.08)'
                                 }}
-                            />
-                        </motion.div>
-                    ))}
+                                onClick={() => {
+                                    if (isCenter) {
+                                        setZoomedIndex(item.index);
+                                    } else if (item.position.includes('left')) {
+                                        prevSlide();
+                                    } else if (item.position.includes('right')) {
+                                        nextSlide();
+                                    }
+                                }}
+                            >
+                                <img
+                                    src={images[item.index]}
+                                    alt={`Progress ${item.index + 1}`}
+                                    style={{
+                                        width: '100%',
+                                        height: '100%',
+                                        objectFit: 'cover',
+                                    }}
+                                />
+                                {isCenter && (
+                                    <div style={{
+                                        position: 'absolute',
+                                        bottom: '14px',
+                                        right: '14px',
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        gap: '6px',
+                                        padding: '6px 12px',
+                                        borderRadius: '999px',
+                                        background: 'rgba(5, 7, 11, 0.72)',
+                                        backdropFilter: 'blur(12px)',
+                                        border: '1px solid rgba(255, 255, 255, 0.16)',
+                                        color: '#ffffff',
+                                        fontSize: '0.75rem',
+                                        fontWeight: '600'
+                                    }}>
+                                        <ZoomIn size={14} color="var(--brand-teal)" />
+                                        {String(item.index + 1).padStart(2, '0')} / {String(images.length).padStart(2, '0')}
+                                    </div>
+                                )}
+                            </motion.div>
+                        );
+                    })}
 
                     {/* Controls */}
                     <button
@@ -237,6 +286,119 @@ const DevelopmentProgress = () => {
                     </div>
                 </div>
             </div>
+
+            {/* Click-to-Zoom Lightbox Modal */}
+            <AnimatePresence>
+                {zoomedIndex !== null && (
+                    <motion.div
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        onClick={() => setZoomedIndex(null)}
+                        style={{
+                            position: 'fixed',
+                            inset: 0,
+                            zIndex: 10050,
+                            background: 'rgba(5, 7, 11, 0.88)',
+                            backdropFilter: 'blur(18px)',
+                            WebkitBackdropFilter: 'blur(18px)',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            padding: '1.5rem'
+                        }}
+                    >
+                        <motion.div
+                            initial={{ opacity: 0, scale: 0.78 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            exit={{ opacity: 0, scale: 0.82 }}
+                            transition={{ type: 'spring', stiffness: 260, damping: 24 }}
+                            onClick={(e) => e.stopPropagation()}
+                            style={{
+                                position: 'relative',
+                                maxWidth: '960px',
+                                width: '100%',
+                                borderRadius: '24px',
+                                overflow: 'hidden',
+                                border: '1px solid rgba(120, 220, 202, 0.3)',
+                                boxShadow: '0 30px 80px rgba(0, 0, 0, 0.75)',
+                                background: '#0b0f16'
+                            }}
+                        >
+                            <img
+                                src={images[zoomedIndex]}
+                                alt={`Progress zoomed ${zoomedIndex + 1}`}
+                                style={{ width: '100%', maxHeight: '78vh', objectFit: 'contain', display: 'block' }}
+                            />
+                            <button
+                                type="button"
+                                aria-label="Close zoom preview"
+                                onClick={() => setZoomedIndex(null)}
+                                style={{
+                                    position: 'absolute',
+                                    top: '14px',
+                                    right: '14px',
+                                    width: '40px',
+                                    height: '40px',
+                                    borderRadius: '50%',
+                                    background: 'rgba(5, 7, 11, 0.75)',
+                                    border: '1px solid rgba(255,255,255,0.2)',
+                                    color: '#fff',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center'
+                                }}
+                            >
+                                <X size={20} />
+                            </button>
+                            <button
+                                type="button"
+                                aria-label="Previous photo"
+                                onClick={() => setZoomedIndex((prev) => (prev - 1 + images.length) % images.length)}
+                                style={{
+                                    position: 'absolute',
+                                    left: '14px',
+                                    top: '50%',
+                                    transform: 'translateY(-50%)',
+                                    width: '44px',
+                                    height: '44px',
+                                    borderRadius: '50%',
+                                    background: 'rgba(5, 7, 11, 0.72)',
+                                    border: '1px solid rgba(255,255,255,0.2)',
+                                    color: '#fff',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center'
+                                }}
+                            >
+                                <ChevronLeft size={22} />
+                            </button>
+                            <button
+                                type="button"
+                                aria-label="Next photo"
+                                onClick={() => setZoomedIndex((prev) => (prev + 1) % images.length)}
+                                style={{
+                                    position: 'absolute',
+                                    right: '14px',
+                                    top: '50%',
+                                    transform: 'translateY(-50%)',
+                                    width: '44px',
+                                    height: '44px',
+                                    borderRadius: '50%',
+                                    background: 'rgba(5, 7, 11, 0.72)',
+                                    border: '1px solid rgba(255,255,255,0.2)',
+                                    color: '#fff',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center'
+                                }}
+                            >
+                                <ChevronRight size={22} />
+                            </button>
+                        </motion.div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
         </section>
     );
 };

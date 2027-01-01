@@ -1,35 +1,48 @@
-import { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useRef, useState } from 'react';
+import { motion, AnimatePresence, useScroll, useTransform, useSpring, useReducedMotion } from 'framer-motion';
 import { X } from 'lucide-react';
 
 const Events = () => {
     const [showPopup, setShowPopup] = useState(false);
+    const eventsRef = useRef(null);
+    const shouldReduceMotion = useReducedMotion();
+
+    const { scrollYProgress } = useScroll({
+        target: eventsRef,
+        offset: ['start end', 'end start'],
+    });
+    const smoothProgress = useSpring(scrollYProgress, { stiffness: 140, damping: 24 });
+    const emblemScale = useTransform(smoothProgress, [0, 0.5, 1], [0.68, 1.05, 1.45]);
+    const emblemRotate = useTransform(smoothProgress, [0, 1], [-18, 6]);
 
     return (
-        <section id="events" style={{ overflow: 'hidden', padding: '100px 0', background: 'linear-gradient(45deg, #000, #1a1a1a)' }}>
+        <section ref={eventsRef} id="events" style={{ overflow: 'hidden', padding: '100px 0', background: 'linear-gradient(135deg, rgba(5, 7, 11, 0.9), rgba(16, 26, 28, 0.85))' }}>
             <div className="container">
                 <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' }}>
                     <motion.div
-                        initial={{ opacity: 0, x: -100 }}
-                        whileInView={{ opacity: 1, x: 0 }}
-                        transition={{ duration: 0.8 }}
+                        initial={{ opacity: 0, scale: 0.92, x: -40 }}
+                        whileInView={{ opacity: 1, scale: 1, x: 0 }}
+                        transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+                        viewport={{ once: true, amount: 0.25 }}
                         style={{ flex: '1 1 400px', marginBottom: '2rem' }}
                     >
-                        <h4 style={{ color: 'var(--accent-neon)', letterSpacing: '2px', textTransform: 'uppercase', marginBottom: '1rem' }}>Upcoming Event</h4>
-                        <h2 style={{ fontSize: '3rem', lineHeight: 1.1, marginBottom: '1.5rem', color: 'white' }}>
+                        <div className="section-eyebrow">Upcoming 2027 Tournament</div>
+                        <h2 style={{ fontSize: 'clamp(2.1rem, 5vw, 3rem)', lineHeight: 1.1, marginBottom: '1.5rem', color: 'white' }}>
                             C & S Badminton Complex (PVT) Ltd <br />
                             <span style={{ color: 'var(--primary-green)' }}>SMASH FIESTA</span> <br />
-                            SEASON 2
+                            2027 EDITION
                         </h2>
-                        <p style={{ fontSize: '1.2rem', color: 'rgba(255, 255, 255, 0.8)', marginBottom: '2rem', maxWidth: '500px' }}>
-                            Join the biggest badminton tournament in Galle! Categories for Men's Doubles, Women's Doubles, and Mixed Doubles.
+                        <p style={{ fontSize: '1.15rem', color: 'rgba(255, 255, 255, 0.8)', marginBottom: '2rem', maxWidth: '500px' }}>
+                            Join the biggest badminton tournament in Galle! Categories for Men&apos;s Doubles, Women&apos;s Doubles, and Mixed Doubles.
                         </p>
-                        <button
+                        <motion.button
+                            whileHover={{ scale: 1.05 }}
+                            whileTap={{ scale: 0.96 }}
                             onClick={() => setShowPopup(true)}
                             style={{
-                                padding: '1rem 2rem',
+                                padding: '1rem 2.2rem',
                                 border: '2px solid var(--primary-green)',
-                                backgroundColor: 'transparent',
+                                backgroundColor: 'rgba(120, 220, 202, 0.08)',
                                 color: 'var(--primary-green)',
                                 fontSize: '1rem',
                                 fontWeight: '700',
@@ -38,33 +51,45 @@ const Events = () => {
                                 transition: 'all 0.3s'
                             }}>
                             Register Now
-                        </button>
+                        </motion.button>
                     </motion.div>
 
-                    {/* Abstract Graphic or Shuttlecock */}
+                    {/* Abstract 2027 Spatial Emblem */}
                     <motion.div
-                        initial={{ opacity: 0, x: 100 }}
-                        whileInView={{ opacity: 1, x: 0 }}
-                        transition={{ duration: 0.8 }}
+                        initial={{ opacity: 0, scale: 0.8, x: 40 }}
+                        whileInView={{ opacity: 1, scale: 1, x: 0 }}
+                        transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
+                        viewport={{ once: true, amount: 0.25 }}
                         style={{
                             flex: '1 1 400px',
-                            height: '400px',
-                            background: 'radial-gradient(circle, rgba(46,204,113,0.3) 0%, rgba(0,0,0,0) 70%)',
+                            height: '380px',
+                            background: 'radial-gradient(circle, rgba(120, 220, 202, 0.22) 0%, rgba(233, 78, 143, 0.08) 45%, rgba(0,0,0,0) 72%)',
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
                             position: 'relative'
                         }}
                     >
-                        {/* Simple decorative shuttlecock shape or text */}
-                        <div style={{
-                            fontSize: '10rem',
-                            fontWeight: '900',
-                            color: 'rgba(255,255,255,0.05)',
-                            transform: 'rotate(-45deg)'
-                        }}>
-                            2026
-                        </div>
+                        <motion.div
+                            whileHover={{ scale: 1.08, rotate: -6 }}
+                            transition={{ type: 'spring', stiffness: 200, damping: 16 }}
+                            style={{
+                                fontSize: 'clamp(5.5rem, 14vw, 9.5rem)',
+                                fontWeight: '900',
+                                fontFamily: 'var(--font-display)',
+                                letterSpacing: '-0.04em',
+                                background: 'linear-gradient(135deg, rgba(255,255,255,0.24), rgba(120,220,202,0.12))',
+                                WebkitBackgroundClip: 'text',
+                                WebkitTextFillColor: 'transparent',
+                                backgroundClip: 'text',
+                                scale: shouldReduceMotion ? 1 : emblemScale,
+                                rotate: shouldReduceMotion ? -12 : emblemRotate,
+                                userSelect: 'none',
+                                willChange: 'transform'
+                            }}
+                        >
+                            2027
+                        </motion.div>
                     </motion.div>
                 </div>
             </div>

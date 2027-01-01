@@ -76,7 +76,7 @@ const Contact = () => {
                             backgroundImage: 'linear-gradient(135deg, #2ecc71, #27ae60)',
                             filter: 'drop-shadow(0 4px 10px rgba(46, 204, 113, 0.3))'
                         }}>
-                            900
+                            1,000
                         </div>
 
                         <div style={{ fontSize: '1.2rem', marginBottom: '2rem', fontWeight: '600', color: '#888' }}>
@@ -115,7 +115,8 @@ const Contact = () => {
 
                     {/* Contact Info & Map */}
                     <div>
-                        <h2 style={{ fontSize: '2.5rem', marginBottom: '2rem', color: 'white' }}>Visit Us</h2>
+                        <div className="section-eyebrow">Galle • Open 24/7</div>
+                        <h2 style={{ fontSize: 'clamp(1.9rem, 4.5vw, 2.5rem)', marginBottom: '2rem', color: 'white' }}>Visit Us</h2>
 
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', marginBottom: '2rem' }}>
                             <div className="contact-item" style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
