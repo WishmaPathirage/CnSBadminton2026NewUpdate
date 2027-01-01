@@ -238,6 +238,33 @@ const Hero = () => {
                             transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
                             style={{ maxWidth: '980px' }}
                         >
+                            <div
+                                style={{
+                                    width: 'clamp(56px, 8vw, 74px)',
+                                    height: 'clamp(56px, 8vw, 74px)',
+                                    margin: '0 auto 0.9rem',
+                                    borderRadius: '50%',
+                                    padding: '3px',
+                                    background: 'linear-gradient(135deg, rgba(114, 217, 196, 0.65), rgba(245, 200, 76, 0.45))',
+                                    boxShadow: '0 8px 28px rgba(0, 0, 0, 0.55), 0 0 22px rgba(114, 217, 196, 0.25)',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    overflow: 'hidden',
+                                }}
+                            >
+                                <img
+                                    src="/logo-circle.png"
+                                    alt="C & S Badminton Complex Logo"
+                                    style={{
+                                        width: '100%',
+                                        height: '100%',
+                                        objectFit: 'cover',
+                                        borderRadius: '50%',
+                                        background: '#ffffff',
+                                    }}
+                                />
+                            </div>
                             <h1
                                 style={{
                                     fontSize: 'clamp(2.2rem, 6.2vw, 4.6rem)',
@@ -302,24 +329,6 @@ const Hero = () => {
                                     }}
                                 >
                                     Explore Live Courts ↓
-                                </motion.button>
-                                <motion.button
-                                    type="button"
-                                    onClick={() => document.getElementById('booking')?.scrollIntoView({ behavior: 'smooth' })}
-                                    whileHover={{ scale: 1.05 }}
-                                    whileTap={{ scale: 0.95 }}
-                                    style={{
-                                        padding: '0.85rem 1.8rem',
-                                        borderRadius: '999px',
-                                        fontSize: '0.92rem',
-                                        fontWeight: '700',
-                                        color: '#ffffff',
-                                        background: 'rgba(255, 255, 255, 0.08)',
-                                        border: '1px solid rgba(255, 255, 255, 0.2)',
-                                        backdropFilter: 'blur(12px)',
-                                    }}
-                                >
-                                    Book A Court
                                 </motion.button>
                             </div>
                         </motion.div>
