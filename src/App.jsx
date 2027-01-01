@@ -64,10 +64,6 @@ const LandingPage = () => {
 };
 
 function App() {
-  if (MAINTENANCE_MODE) {
-    return <MaintenanceNotice />;
-  }
-
   return (
     <Router>
       <CinematicPreloader />
