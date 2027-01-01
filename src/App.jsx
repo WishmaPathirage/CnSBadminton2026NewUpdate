@@ -23,6 +23,10 @@ import PrivacyPolicy from './pages/PrivacyPolicy';
 import TermsAndConditions from './pages/TermsAndConditions';
 import StringingBooking from './components/StringingBooking';
 import SnowEffect from './components/SnowEffect';
+import MaintenanceNotice from './components/MaintenanceNotice';
+
+// Set to false to restore the full site after maintenance
+const MAINTENANCE_MODE = true;
 
 const LandingPage = () => {
   const location = useLocation();
@@ -61,6 +65,10 @@ const LandingPage = () => {
 };
 
 function App() {
+  if (MAINTENANCE_MODE) {
+    return <MaintenanceNotice />;
+  }
+
   return (
     <Router>
       <SnowEffect />
