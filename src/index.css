@@ -217,10 +217,24 @@ button {
   font-family: var(--font-main);
   transition: all 0.3s ease;
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
 }
 
 input[type="date"] {
   color-scheme: dark !important;
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  text-align: left;
+  min-height: 52px;
+}
+
+input[type="date"]::-webkit-date-and-time-value {
+  text-align: left;
 }
 
 input[type="date"]::-webkit-calendar-picker-indicator {

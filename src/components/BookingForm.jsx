@@ -628,11 +628,11 @@ const BookingForm = () => {
                             className="booking-step-1"
                         >
                             {/* Controls */}
-                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(clamp(200px, 40vw, 250px), 1fr))', gap: '2rem', marginBottom: '2.5rem' }}>
-                                <div>
+                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: '1.5rem', marginBottom: '2.5rem' }}>
+                                <div style={{ minWidth: 0, width: '100%' }}>
                                     <label style={{ display: 'block', marginBottom: '0.8rem', color: 'var(--text-gray)', fontWeight: '500' }}>Date</label>
-                                    <div style={{ position: 'relative' }}>
-                                        <Calendar size={20} style={{ position: 'absolute', left: '15px', top: '50%', transform: 'translateY(-50%)', color: '#ffffff' }} />
+                                    <div style={{ position: 'relative', width: '100%', minWidth: 0 }}>
+                                        <Calendar size={20} style={{ position: 'absolute', left: '15px', top: '50%', transform: 'translateY(-50%)', color: '#ffffff', pointerEvents: 'none', zIndex: 1 }} />
                                         <input
                                             type="date"
                                             min={getLocalDate()}
@@ -643,19 +643,19 @@ const BookingForm = () => {
                                                 setSelectedCourts([]);
                                             }}
                                             className="glass-input"
-                                            style={{ paddingLeft: '3rem' }}
+                                            style={{ paddingLeft: '3rem', width: '100%', maxWidth: '100%', minWidth: 0, textAlign: 'left', fontSize: '0.95rem', lineHeight: 1.4, minHeight: '52px' }}
                                         />
                                     </div>
                                 </div>
-                                <div>
+                                <div style={{ minWidth: 0, width: '100%' }}>
                                     <label style={{ display: 'block', marginBottom: '0.8rem', color: 'var(--text-gray)', fontWeight: '500' }}>Duration (Min. 1 Hour)</label>
-                                    <div style={{ position: 'relative' }}>
-                                        <Clock size={20} style={{ position: 'absolute', left: '15px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-gray)' }} />
+                                    <div style={{ position: 'relative', width: '100%', minWidth: 0 }}>
+                                        <Clock size={20} style={{ position: 'absolute', left: '15px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-gray)', pointerEvents: 'none', zIndex: 1 }} />
                                         <select
                                             value={duration}
                                             onChange={(e) => setDuration(parseInt(e.target.value))}
                                             className="glass-input"
-                                            style={{ paddingLeft: '3rem', appearance: 'none' }}
+                                            style={{ paddingLeft: '3rem', appearance: 'none', width: '100%', maxWidth: '100%', minWidth: 0, textAlign: 'left', fontSize: '0.95rem', lineHeight: 1.4, minHeight: '52px' }}
                                         >
                                             {Array.from({ length: 18 }, (_, i) => (i + 1) * 30)
                                                 .filter(min => min >= 60)
