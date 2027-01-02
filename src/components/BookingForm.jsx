@@ -80,6 +80,7 @@ const BookingForm = () => {
     const [needRackets, setNeedRackets] = useState(false);
     const [racketQty, setRacketQty] = useState(1);
     const [showRacketNotice, setShowRacketNotice] = useState(false); // Modal for paused racket rental
+    const [slotWarning, setSlotWarning] = useState(null); // Popup for <1 hr or insufficient duration clicks
     const [shuttleType, setShuttleType] = useState('none'); // 'none', 'yonex_mavis_600', 'lining_d8'
     const [shuttleQty, setShuttleQty] = useState(1);
 
@@ -218,20 +219,54 @@ const BookingForm = () => {
 
     // Auto-deselect removed to show visual conflict instead.
 
-    const isSlotAvailable = (time, courtId, checkDuration = duration) => {
-        const timeToMinutes = (t) => {
-            if (!t) return 0;
-            const str = String(t).toUpperCase().trim();
-            const isPM = str.includes('PM');
-            const isAM = str.includes('AM');
-            const clean = str.replace(/[A-Z\s]/g, '');
-            let [h, m] = clean.split(':').map(Number);
-            if (isNaN(m)) m = 0;
-            if (isPM && h < 12) h += 12;
-            if (isAM && h === 12) h = 0;
-            return h * 60 + m;
-        };
+    const timeToMinutes = (t) => {
+        if (!t) return 0;
+        const str = String(t).toUpperCase().trim();
+        const isPM = str.includes('PM');
+        const isAM = str.includes('AM');
+        const clean = str.replace(/[A-Z\s]/g, '');
+        let [h, m] = clean.split(':').map(Number);
+        if (isNaN(m)) m = 0;
+        if (isPM && h < 12) h += 12;
+        if (isAM && h === 12) h = 0;
+        return h * 60 + m;
+    };
 
+    const getSlotOccupancy = (time, courtId) => {
+        const slotStart = timeToMinutes(time);
+        const slotEnd = slotStart + 30;
+
+        let isOccupied = false;
+        let isPermanent = false;
+        let isHeld = false;
+
+        slots.forEach(booking => {
+            if (!booking.courts.some(c => Number(c) === Number(courtId))) return;
+            const bookingStart = timeToMinutes(booking.startTime);
+            const bookingEnd = bookingStart + Number(booking.duration || 0);
+
+            if (Math.max(slotStart, bookingStart) < Math.min(slotEnd, bookingEnd)) {
+                isOccupied = true;
+                if (booking.type === 'permanent') isPermanent = true;
+                if (booking.status && booking.status.toLowerCase() === 'pending') {
+                    isHeld = true;
+                }
+            }
+        });
+
+        let isTournament = false;
+        if (tournamentSettings[date]) {
+            const { start: tournamentStart, end: tournamentEnd } = tournamentSettings[date];
+            if (Math.max(slotStart, tournamentStart) < Math.min(slotEnd, tournamentEnd)) {
+                isTournament = true;
+                isOccupied = true;
+            }
+        }
+
+        return { isOccupied, isPermanent, isHeld, isTournament };
+    };
+
+    const isSlotAvailable = (time, courtId, checkDuration = duration) => {
         const proposedStart = timeToMinutes(time);
         const proposedEnd = proposedStart + checkDuration;
 
@@ -244,9 +279,65 @@ const BookingForm = () => {
         return !slots.some(booking => {
             if (!booking.courts.some(c => Number(c) === Number(courtId))) return false;
             const bookingStart = timeToMinutes(booking.startTime);
-            const bookingEnd = bookingStart + booking.duration;
+            const bookingEnd = bookingStart + Number(booking.duration || 0);
             return proposedStart < bookingEnd && proposedEnd > bookingStart;
         });
+    };
+
+    const getMaxOpenMinutes = (time, courtId, maxTarget) => {
+        let maxOpen = 0;
+        for (let mins = 60; mins <= maxTarget; mins += 30) {
+            if (isSlotAvailable(time, courtId, mins)) {
+                maxOpen = mins;
+            } else {
+                break;
+            }
+        }
+        return maxOpen;
+    };
+
+    const handleSlotClick = (time, courtId) => {
+        const { isOccupied } = getSlotOccupancy(time, courtId);
+        if (isOccupied) return;
+
+        // Allow deselecting an already-selected court at the active time
+        if (selectedTime === time && selectedCourts.includes(courtId)) {
+            handleCourtToggle(courtId);
+            return;
+        }
+
+        // Enforce minimum 1 hour via popup instead of disabling half-hour slots
+        if (!isSlotAvailable(time, courtId, 60)) {
+            setSlotWarning({
+                type: 'min_hour',
+                time,
+                courtId,
+                title: 'Minimum Booking Is 1 Hour',
+                message: `Court ${courtId} at ${time} only has a 30-minute open gap before the next booking. Minimum booking duration must be 1 hour (60 minutes), so please choose a time slot with at least 1 hour available.`
+            });
+            return;
+        }
+
+        // Check if the user's selected duration (e.g. 2 hours) fits from this slot
+        if (!isSlotAvailable(time, courtId, duration)) {
+            const maxOpenMins = getMaxOpenMinutes(time, courtId, duration);
+            setSlotWarning({
+                type: 'duration_short',
+                time,
+                courtId,
+                maxOpenMins,
+                title: `${duration / 60} Hours Not Available Here`,
+                message: `Court ${courtId} starting at ${time} only has ${maxOpenMins / 60} ${maxOpenMins === 60 ? 'hour' : 'hours'} open before the next booking, so a ${duration / 60}-hour booking would overlap.`
+            });
+            return;
+        }
+
+        if (selectedTime !== time) {
+            setSelectedTime(time);
+            setSelectedCourts([courtId]);
+        } else {
+            handleCourtToggle(courtId);
+        }
     };
 
     const handleCourtToggle = (courtId) => {
@@ -546,7 +637,11 @@ const BookingForm = () => {
                                             type="date"
                                             min={getLocalDate()}
                                             value={date}
-                                            onChange={(e) => setDate(e.target.value)}
+                                            onChange={(e) => {
+                                                setDate(e.target.value);
+                                                setSelectedTime(null);
+                                                setSelectedCourts([]);
+                                            }}
                                             className="glass-input"
                                             style={{ paddingLeft: '3rem' }}
                                         />
@@ -574,25 +669,30 @@ const BookingForm = () => {
                                 </div>
                             </div>
 
-                            {/* Live Interactive Arena Preview for Courts 1, 2, 3 */}
-                            <CourtLivePreview
-                                selectedTime={selectedTime}
-                                duration={duration}
-                                selectedCourts={selectedCourts}
-                                isSlotAvailable={isSlotAvailable}
-                                hourlyRate={HOURLY_COURT_FEE}
-                                onCourtClick={(courtId) => {
-                                    if (selectedTime) {
-                                        handleCourtToggle(courtId);
-                                    } else {
-                                        const firstOpen = allTimes.find((t) => isSlotAvailable(t, courtId));
-                                        if (firstOpen) {
-                                            setSelectedTime(firstOpen);
-                                            setSelectedCourts([courtId]);
-                                        }
-                                    }
-                                }}
-                            />
+                            {/* 3D Court View — shown only once the user selects a time slot & court(s) */}
+                            <AnimatePresence>
+                                {selectedTime && selectedCourts.length > 0 && (
+                                    <motion.div
+                                        initial={{ opacity: 0, y: -12 }}
+                                        animate={{ opacity: 1, y: 0 }}
+                                        exit={{ opacity: 0, y: -12 }}
+                                        transition={{ duration: 0.28 }}
+                                    >
+                                        <CourtLivePreview
+                                            selectedTime={selectedTime}
+                                            duration={duration}
+                                            selectedCourts={selectedCourts}
+                                            isSlotAvailable={isSlotAvailable}
+                                            hourlyRate={HOURLY_COURT_FEE}
+                                            onCourtClick={(courtId) => {
+                                                if (selectedTime) {
+                                                    handleSlotClick(selectedTime, courtId);
+                                                }
+                                            }}
+                                        />
+                                    </motion.div>
+                                )}
+                            </AnimatePresence>
 
                             {/* Scrollable Container for Mobile */}
                             <div style={{ overflowX: 'auto', paddingBottom: '1rem', margin: '0 -1rem' }}>
@@ -644,10 +744,6 @@ const BookingForm = () => {
                                             <div style={{ width: '12px', height: '12px', borderRadius: '50%', background: 'rgba(255, 105, 180, 0.2)', border: '1px solid #ff69b4' }}></div>
                                             <span style={{ color: '#aaa' }}>Permanent</span>
                                         </div>
-                                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                                            <div style={{ width: '12px', height: '12px', borderRadius: '50%', background: 'rgba(148, 163, 184, 0.14)', border: '1px solid rgba(148, 163, 184, 0.35)' }}></div>
-                                            <span style={{ color: '#aaa' }}>Disabled (&lt;1 Hr Free)</span>
-                                        </div>
                                         {isTournamentDate(date) && (
                                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                                                 <div style={{ width: '12px', height: '12px', borderRadius: '50%', background: 'rgba(255, 165, 0, 0.2)', border: '1px solid #ffa500' }}></div>
@@ -671,58 +767,11 @@ const BookingForm = () => {
                                             <div key={time} style={{ display: 'grid', gridTemplateColumns: '80px 1fr 1fr 1fr', gap: '1rem', alignItems: 'center' }}>
                                                 <div style={{ color: selectedTime === time ? 'var(--brand-teal)' : 'var(--text-gray)', fontWeight: selectedTime === time ? 'bold' : 'normal' }}>{time}</div>
                                                 {[1, 2, 3].map(courtId => {
-                                                    // 1. Strict Occupancy Check
-                                                    const timeToMinutes = (t) => {
-                                                        if (!t) return 0;
-                                                        const str = String(t).toUpperCase().trim();
-                                                        const isPM = str.includes('PM');
-                                                        const isAM = str.includes('AM');
-                                                        const clean = str.replace(/[A-Z\s]/g, '');
-                                                        let [h, m] = clean.split(':').map(Number);
-                                                        if (isNaN(m)) m = 0;
-                                                        if (isPM && h < 12) h += 12;
-                                                        if (isAM && h === 12) h = 0;
-                                                        return h * 60 + m;
-                                                    };
-                                                    const slotStart = timeToMinutes(time);
-                                                    const slotEnd = slotStart + 30;
-
-                                                    let isOccupied = false;
-                                                    let isPermanent = false;
-                                                    let isHeld = false;
-
-                                                    slots.forEach(booking => {
-                                                        if (!booking.courts.some(c => Number(c) === Number(courtId))) return;
-                                                        const bookingStart = timeToMinutes(booking.startTime);
-                                                        const bookingEnd = bookingStart + booking.duration;
-
-                                                        if (Math.max(slotStart, bookingStart) < Math.min(slotEnd, bookingEnd)) {
-                                                            isOccupied = true;
-                                                            if (booking.type === 'permanent') isPermanent = true;
-                                                            
-                                                            // Determine if it should be shown as Yellow "Hold" (for pending status)
-                                                            if ((booking.status && booking.status.toLowerCase() === 'pending')) {
-                                                                isHeld = true;
-                                                            }
-                                                        }
-                                                    });
-
-                                                    // Tournament Logic
-                                                    let isTournament = false;
-                                                    if (tournamentSettings[date]) {
-                                                        const { start: tournamentStart, end: tournamentEnd } = tournamentSettings[date];
-                                                        if (Math.max(slotStart, tournamentStart) < Math.min(slotEnd, tournamentEnd)) {
-                                                            isTournament = true;
-                                                            isOccupied = true; // Force occupied behavior
-                                                        }
-                                                    }
-
-                                                    // 2. Fits Minimum 1-Hour & Selected Duration Check
-                                                    const fitsMinHour = isSlotAvailable(time, courtId, 60);
+                                                    const { isOccupied, isPermanent, isHeld, isTournament } = getSlotOccupancy(time, courtId);
                                                     const fitsDuration = isSlotAvailable(time, courtId, duration);
                                                     const isSelected = selectedTime === time && selectedCourts.includes(courtId);
-                                                    const isInsufficientTime = !isOccupied && !fitsDuration;
-                                                    const isDisabled = (isOccupied || isInsufficientTime) && !isSelected;
+                                                    // Keep open (including 30-min) slots enabled so clicking triggers the min 1-hr popup
+                                                    const isDisabled = isOccupied && !isSelected;
 
                                                     // Visual State Logic
                                                     let label = 'Available';
@@ -730,7 +779,6 @@ const BookingForm = () => {
                                                     let borderColor = 'rgba(46, 204, 113, 0.3)';
                                                     let textColor = '#2ecc71';
                                                     let cursor = 'pointer';
-                                                    let titleText = '';
 
                                                     if (isOccupied) {
                                                         label = 'Booked';
@@ -739,7 +787,6 @@ const BookingForm = () => {
                                                         textColor = '#e74c3c';
                                                         cursor = 'not-allowed';
 
-                                                        // Pink Override for Permanent
                                                         if (isPermanent) {
                                                             label = 'Permanent';
                                                             bgColor = 'rgba(255, 105, 180, 0.15)';
@@ -747,7 +794,6 @@ const BookingForm = () => {
                                                             textColor = '#ff69b4';
                                                         }
 
-                                                        // Yellow Override for Pending / Hold
                                                         if (isHeld) {
                                                             label = 'Hold';
                                                             bgColor = 'rgba(251, 202, 63, 0.15)';
@@ -755,22 +801,12 @@ const BookingForm = () => {
                                                             textColor = '#FBCA3F';
                                                         }
 
-                                                        // Orange Override for Tournament
                                                         if (isTournament) {
                                                             label = 'Tournament';
                                                             bgColor = 'rgba(255, 165, 0, 0.15)';
                                                             borderColor = 'rgba(255, 165, 0, 0.4)';
                                                             textColor = '#ffa500';
                                                         }
-                                                    } else if (isInsufficientTime) {
-                                                        label = !fitsMinHour ? 'Min 1 Hr' : `Need ${duration / 60} Hrs`;
-                                                        bgColor = 'rgba(148, 163, 184, 0.07)';
-                                                        borderColor = 'rgba(148, 163, 184, 0.22)';
-                                                        textColor = '#64748b';
-                                                        cursor = 'not-allowed';
-                                                        titleText = !fitsMinHour
-                                                            ? 'Only 30 minutes available here — minimum booking is 1 hour'
-                                                            : `Less than ${duration / 60} hours available before the next booking`;
                                                     }
 
                                                     // Select Override (manual selection in Step 1)
@@ -793,19 +829,9 @@ const BookingForm = () => {
                                                         <motion.button
                                                             key={courtId}
                                                             disabled={isDisabled}
-                                                            title={titleText}
                                                             whileHover={!isDisabled ? { scale: 1.02 } : {}}
                                                             whileTap={!isDisabled ? { scale: 0.95 } : {}}
-                                                            onClick={async () => {
-                                                                if (selectedTime !== time) {
-                                                                    if (!isOccupied && fitsDuration) {
-                                                                        setSelectedTime(time);
-                                                                        setSelectedCourts([courtId]);
-                                                                    }
-                                                                } else {
-                                                                    handleCourtToggle(courtId);
-                                                                }
-                                                            }}
+                                                            onClick={() => handleSlotClick(time, courtId)}
                                                             style={{
                                                                 padding: '0.8rem',
                                                                 borderRadius: '8px',
@@ -818,7 +844,7 @@ const BookingForm = () => {
                                                                 fontWeight: isSelected ? '600' : 'normal',
                                                                 transition: 'all 0.2s ease',
                                                                 boxShadow: isSelected ? `0 0 15px ${borderColor}` : 'none',
-                                                                opacity: isDisabled ? (isInsufficientTime ? 0.55 : 0.8) : 1,
+                                                                opacity: isDisabled ? 0.8 : 1,
                                                                 height: '100%',
                                                                 display: 'flex', alignItems: 'center', justifyContent: 'center'
                                                             }}
@@ -1451,6 +1477,128 @@ const BookingForm = () => {
 
                 </motion.div>
             </div>
+
+            {/* Minimum Booking Duration / Insufficient Slot Time Popup */}
+            <AnimatePresence>
+                {slotWarning && (
+                    <motion.div
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        onClick={() => setSlotWarning(null)}
+                        style={{
+                            position: 'fixed',
+                            inset: 0,
+                            backgroundColor: 'rgba(0, 0, 0, 0.78)',
+                            backdropFilter: 'blur(8px)',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            zIndex: 10000,
+                            padding: '1.5rem'
+                        }}
+                    >
+                        <motion.div
+                            initial={{ scale: 0.9, opacity: 0, y: 20 }}
+                            animate={{ scale: 1, opacity: 1, y: 0 }}
+                            exit={{ scale: 0.9, opacity: 0, y: 20 }}
+                            transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+                            onClick={(e) => e.stopPropagation()}
+                            style={{
+                                background: 'linear-gradient(135deg, rgba(26, 29, 36, 0.98), rgba(15, 17, 23, 0.98))',
+                                border: '1px solid rgba(251, 202, 63, 0.4)',
+                                borderRadius: '24px',
+                                padding: '2rem',
+                                maxWidth: '440px',
+                                width: '100%',
+                                textAlign: 'center',
+                                boxShadow: '0 25px 60px rgba(0, 0, 0, 0.75), 0 0 35px rgba(251, 202, 63, 0.16)',
+                                position: 'relative'
+                            }}
+                        >
+                            <div style={{
+                                width: '64px',
+                                height: '64px',
+                                borderRadius: '50%',
+                                background: 'rgba(251, 202, 63, 0.12)',
+                                border: '1px solid rgba(251, 202, 63, 0.35)',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                margin: '0 auto 1.25rem'
+                            }}>
+                                <AlertCircle size={32} color="#FBCA3F" />
+                            </div>
+
+                            <h3 style={{ fontSize: '1.35rem', fontWeight: '700', color: '#fff', marginBottom: '0.8rem' }}>
+                                {slotWarning.title}
+                            </h3>
+
+                            <p style={{ color: 'var(--text-gray)', fontSize: '0.95rem', lineHeight: '1.6', marginBottom: '1.75rem' }}>
+                                {slotWarning.message}
+                            </p>
+
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                                {slotWarning.type === 'duration_short' && slotWarning.maxOpenMins >= 60 && (
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            const { time, courtId, maxOpenMins } = slotWarning;
+                                            setDuration(maxOpenMins);
+                                            if (selectedTime !== time) {
+                                                setSelectedTime(time);
+                                                setSelectedCourts([courtId]);
+                                            } else if (!selectedCourts.includes(courtId)) {
+                                                setSelectedCourts([...selectedCourts, courtId]);
+                                            }
+                                            setSlotWarning(null);
+                                        }}
+                                        className="btn-gradient"
+                                        style={{
+                                            width: '100%',
+                                            padding: '0.85rem',
+                                            borderRadius: '50px',
+                                            fontWeight: '700',
+                                            fontSize: '0.96rem',
+                                            border: 'none',
+                                            cursor: 'pointer'
+                                        }}
+                                    >
+                                        Switch to {slotWarning.maxOpenMins / 60} {slotWarning.maxOpenMins === 60 ? 'Hour' : 'Hours'} &amp; Select
+                                    </button>
+                                )}
+
+                                <button
+                                    type="button"
+                                    onClick={() => setSlotWarning(null)}
+                                    className={slotWarning.type === 'min_hour' ? 'btn-gradient' : undefined}
+                                    style={slotWarning.type === 'min_hour' ? {
+                                        width: '100%',
+                                        padding: '0.85rem',
+                                        borderRadius: '50px',
+                                        fontWeight: '700',
+                                        fontSize: '1rem',
+                                        border: 'none',
+                                        cursor: 'pointer'
+                                    } : {
+                                        width: '100%',
+                                        padding: '0.85rem',
+                                        borderRadius: '50px',
+                                        fontWeight: '600',
+                                        fontSize: '0.95rem',
+                                        background: 'rgba(255,255,255,0.06)',
+                                        border: '1px solid rgba(255,255,255,0.18)',
+                                        color: '#fff',
+                                        cursor: 'pointer'
+                                    }}
+                                >
+                                    {slotWarning.type === 'min_hour' ? 'OK, Got It' : 'Choose Another Slot'}
+                                </button>
+                            </div>
+                        </motion.div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
 
             {/* Racket Rental Temporary Pause Notice Modal */}
             <AnimatePresence>

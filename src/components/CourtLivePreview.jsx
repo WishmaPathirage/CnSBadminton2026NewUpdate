@@ -114,6 +114,16 @@ const STATUS_STYLES = {
         spotlight: 'rgba(148, 163, 184, 0.08)',
         glow: 'none',
     },
+    dimmed: {
+        label: 'Not Selected',
+        matBg: 'linear-gradient(180deg, #0d131a 0%, #090d12 100%)',
+        border: 'rgba(148, 163, 184, 0.18)',
+        lineColor: 'rgba(255, 255, 255, 0.1)',
+        badgeBg: 'rgba(15, 23, 42, 0.5)',
+        badgeText: 'rgba(148, 163, 184, 0.65)',
+        spotlight: 'transparent',
+        glow: 'none',
+    },
 };
 
 const CAMERA_PRESETS = {
@@ -177,12 +187,15 @@ const CourtLivePreview = ({
     }, [autoRotate, isDragging, isHoveringStage, shouldReduceMotion, compact]);
 
     const getCourtStatus = (courtId) => {
-        // Only highlight courts the user actually selected; unselected courts stay green
-        if (!selectedTime || !selectedCourts.includes(courtId)) {
-            return 'available';
+        // Highlight only the user's selected court(s) for the chosen time slot; dim unselected courts
+        if (selectedTime && selectedCourts.length > 0) {
+            if (!selectedCourts.includes(courtId)) {
+                return 'dimmed';
+            }
+            return isSlotAvailable(selectedTime, courtId) ? 'selected' : 'conflict';
         }
 
-        return isSlotAvailable(selectedTime, courtId) ? 'selected' : 'conflict';
+        return 'available';
     };
 
     const handlePointerDown = (e) => {
@@ -578,6 +591,7 @@ const CourtLivePreview = ({
                             const theme = STATUS_STYLES[statusKey];
                             const isSelected = statusKey === 'selected';
                             const isConflict = statusKey === 'conflict';
+                            const isDimmed = statusKey === 'dimmed';
                             const isCourtOpenAtSelectedTime = !selectedTime || isSlotAvailable(selectedTime, courtId);
                             const isClickable = !compact && (isSelected || isConflict || isCourtOpenAtSelectedTime);
 
@@ -601,7 +615,9 @@ const CourtLivePreview = ({
                                         position: 'relative',
                                         transformStyle: 'preserve-3d',
                                         transform: `translateZ(${isSelected ? 12 : 4}px)`,
-                                        transition: 'transform 0.35s cubic-bezier(0.22, 1, 0.36, 1)',
+                                        transition: 'transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease, filter 0.3s ease',
+                                        opacity: isDimmed ? 0.28 : 1,
+                                        filter: isDimmed ? 'saturate(0.2)' : 'none',
                                         cursor: isClickable ? 'pointer' : compact ? 'default' : 'not-allowed',
                                     }}
                                 >
